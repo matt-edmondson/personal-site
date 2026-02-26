@@ -1,0 +1,187 @@
+<!DOCTYPE html><html lang="en"> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="description" content="A deep dive into C# object initialization order, explaining why object initializers run after the default constructor and how to handle this behavior effectively."><title>C# Object Initializers Run After Code in the Default Constructor | Matthew Edmondson</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"><link rel="stylesheet" href="/2026/_astro/_slug_.Ccu8Iide.css">
+<style>.breadcrumb[data-astro-cid-4sn4zg3r]{margin-bottom:2rem}.breadcrumb[data-astro-cid-4sn4zg3r] a[data-astro-cid-4sn4zg3r]{color:var(--ctp-overlay1);font-size:.9rem}.breadcrumb[data-astro-cid-4sn4zg3r] a[data-astro-cid-4sn4zg3r]:hover{color:var(--ctp-sapphire)}.post-header[data-astro-cid-4sn4zg3r]{margin-bottom:2rem}.post-meta[data-astro-cid-4sn4zg3r]{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}.post-meta[data-astro-cid-4sn4zg3r] time[data-astro-cid-4sn4zg3r]{font-size:.85rem;color:var(--ctp-overlay1);font-family:JetBrains Mono,monospace}.post-categories[data-astro-cid-4sn4zg3r]{display:flex;gap:.4rem;flex-wrap:wrap}.category-tag[data-astro-cid-4sn4zg3r]{font-size:.75rem;color:var(--ctp-rosewater);background-color:var(--ctp-surface0);padding:.15rem .6rem;border-radius:4px}.post-content[data-astro-cid-4sn4zg3r]{max-width:900px}.post-content[data-astro-cid-4sn4zg3r] h1{font-size:2.5rem;margin-bottom:.3em}.post-content[data-astro-cid-4sn4zg3r] h2{margin-top:2rem}.post-content[data-astro-cid-4sn4zg3r] h3{margin-top:1.5rem}.post-content[data-astro-cid-4sn4zg3r] figure{margin:1.5rem 0;border:1px solid var(--ctp-surface0);border-radius:8px;overflow:hidden}.post-content[data-astro-cid-4sn4zg3r] figure img{border-radius:0;border:none;margin:0}.post-content[data-astro-cid-4sn4zg3r] figure figcaption{padding:.5rem .75rem;background-color:var(--ctp-mantle);border-top:1px solid var(--ctp-surface0)}.post-content[data-astro-cid-4sn4zg3r] img:not(figure img){margin:1.5rem 0;border:1px solid var(--ctp-surface0)}.post-content[data-astro-cid-4sn4zg3r] hr{margin:2.5rem 0}@media(max-width:768px){.post-content[data-astro-cid-4sn4zg3r] h1{font-size:1.8rem}}
+</style></head> <body> <header class="site-header" data-astro-cid-3ef6ksr2> <div class="container header-inner" data-astro-cid-3ef6ksr2> <a href="/2026/" class="site-title" data-astro-cid-3ef6ksr2>Matthew Edmondson</a> <nav class="site-nav" data-astro-cid-3ef6ksr2> <a href="/2026/" class="nav-link active" data-astro-cid-3ef6ksr2> Home </a><a href="/2026/about/" class="nav-link" data-astro-cid-3ef6ksr2> About </a><a href="/2026/game-development/" class="nav-link" data-astro-cid-3ef6ksr2> Games </a><a href="/2026/software-engineering/" class="nav-link" data-astro-cid-3ef6ksr2> Software </a><a href="/2026/production/" class="nav-link" data-astro-cid-3ef6ksr2> Production </a><a href="/2026/devops/" class="nav-link" data-astro-cid-3ef6ksr2> DevOps </a><a href="/2026/3d-printing/" class="nav-link" data-astro-cid-3ef6ksr2> 3D Printing </a><a href="/2026/electronics/" class="nav-link" data-astro-cid-3ef6ksr2> Electronics </a><a href="/2026/photography/" class="nav-link" data-astro-cid-3ef6ksr2> Photography </a><a href="/2026/blog/" class="nav-link active" data-astro-cid-3ef6ksr2> Blog </a> </nav> <button class="mobile-menu-btn" aria-label="Toggle menu" data-astro-cid-3ef6ksr2> <span data-astro-cid-3ef6ksr2></span><span data-astro-cid-3ef6ksr2></span><span data-astro-cid-3ef6ksr2></span> </button> </div> </header>  <script type="module">const e=document.querySelector(".mobile-menu-btn"),t=document.querySelector(".site-nav");e?.addEventListener("click",()=>t?.classList.toggle("open"));</script> <main>  <article class="blog-post container section" data-astro-cid-4sn4zg3r> <nav class="breadcrumb" data-astro-cid-4sn4zg3r> <a href="/2026/blog/" data-astro-cid-4sn4zg3r>&larr; Blog</a> </nav> <div class="post-header" data-astro-cid-4sn4zg3r> <div class="post-meta" data-astro-cid-4sn4zg3r> <time datetime="2025-07-18" data-astro-cid-4sn4zg3r>July 18, 2025</time> <div class="post-categories" data-astro-cid-4sn4zg3r> <span class="category-tag" data-astro-cid-4sn4zg3r>Development</span><span class="category-tag" data-astro-cid-4sn4zg3r>C#</span> </div> </div> </div> <div class="post-content" data-astro-cid-4sn4zg3r> <h1 id="c-object-initializers-run-after-code-in-the-default-constructor">C# Object Initializers Run After Code in the Default Constructor</h1>
+<p>Object initializers are one of those C# features that look entirely intuitive on the surface. You declare a new object, set some properties in curly braces, and move on. But beneath that clean syntax lies a specific execution order that, if misunderstood, can produce subtle and frustrating bugs. The rule is simple: the default constructor runs to completion <em>before</em> any property assignments from the object initializer take effect.</p>
+<p>I’ve seen this catch experienced developers off guard more than once. This post explores exactly what that means, why it matters, and how to design your types so the initialization order works in your favor rather than against you.</p>
+<h2 id="the-execution-order">The Execution Order</h2>
+<p>When you instantiate an object using an object initializer, C# follows a strict two-phase sequence:</p>
+<ol>
+<li>The default (or specified) constructor executes in full</li>
+<li>The properties listed in the object initializer are assigned, one by one, in the order they appear</li>
+</ol>
+<p>There is no interleaving. The constructor has no awareness that an object initializer will follow, and the object initializer has no ability to influence what happens inside the constructor.</p>
+<h2 id="why-the-order-matters">Why the Order Matters</h2>
+<p>Consider a class that logs its own state during construction:</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="csharp"><code><span class="line"><span style="color:#C6A0F6">public</span><span style="color:#C6A0F6"> class</span><span style="color:#EED49F;font-style:italic"> Person</span></span>
+<span class="line"><span style="color:#939AB7">{</span></span>
+<span class="line"><span style="color:#C6A0F6">    public</span><span style="color:#C6A0F6"> string</span><span style="color:#CAD3F5"> Name </span><span style="color:#939AB7">{</span><span style="color:#C6A0F6"> get</span><span style="color:#939AB7">;</span><span style="color:#C6A0F6"> set</span><span style="color:#939AB7">;</span><span style="color:#939AB7"> }</span></span>
+<span class="line"><span style="color:#C6A0F6">    public</span><span style="color:#C6A0F6"> int</span><span style="color:#CAD3F5"> Age </span><span style="color:#939AB7">{</span><span style="color:#C6A0F6"> get</span><span style="color:#939AB7">;</span><span style="color:#C6A0F6"> set</span><span style="color:#939AB7">;</span><span style="color:#939AB7"> }</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#C6A0F6">    public</span><span style="color:#8AADF4;font-style:italic"> Person</span><span style="color:#939AB7">()</span></span>
+<span class="line"><span style="color:#939AB7">    {</span></span>
+<span class="line"><span style="color:#CAD3F5">        Console</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">WriteLine</span><span style="color:#939AB7">(</span><span style="color:#A6DA95">"Constructor running..."</span><span style="color:#939AB7">);</span></span>
+<span class="line"><span style="color:#CAD3F5">        Console</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">WriteLine</span><span style="color:#939AB7">(</span><span style="color:#A6DA95">$"Name: </span><span style="color:#939AB7">{</span><span style="color:#CAD3F5">Name</span><span style="color:#939AB7">}</span><span style="color:#A6DA95">, Age: </span><span style="color:#939AB7">{</span><span style="color:#CAD3F5">Age</span><span style="color:#939AB7">}</span><span style="color:#A6DA95">"</span><span style="color:#939AB7">);</span></span>
+<span class="line"><span style="color:#939AB7">    }</span></span>
+<span class="line"><span style="color:#939AB7">}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#939AB7;font-style:italic">// Usage</span></span>
+<span class="line"><span style="color:#C6A0F6">var</span><span style="color:#CAD3F5"> person </span><span style="color:#8BD5CA">=</span><span style="color:#8BD5CA"> new</span><span style="color:#EED49F;font-style:italic"> Person</span></span>
+<span class="line"><span style="color:#939AB7">{</span></span>
+<span class="line"><span style="color:#CAD3F5">    Name </span><span style="color:#8BD5CA">=</span><span style="color:#A6DA95"> "John"</span><span style="color:#939AB7">,</span></span>
+<span class="line"><span style="color:#CAD3F5">    Age </span><span style="color:#8BD5CA">=</span><span style="color:#F5A97F"> 30</span></span>
+<span class="line"><span style="color:#939AB7">};</span></span></code></pre>
+<p>The output is:</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>Constructor running...</span></span>
+<span class="line"><span>Name: null, Age: 0</span></span></code></pre>
+<p>Despite the fact that we are clearly assigning <code>Name</code> and <code>Age</code> at the call site, the constructor sees only the default values: <code>null</code> for the string and <code>0</code> for the integer. The property assignments have not happened yet. If the constructor contained validation logic, branching decisions, or event subscriptions that depended on those property values, it would operate on incomplete data.</p>
+<h2 id="collection-initializers">Collection Initializers</h2>
+<p>Collection initializers follow the same two-phase pattern. The collection’s constructor runs first, and then the compiler generates a series of <code>Add</code> calls:</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="csharp"><code><span class="line"><span style="color:#C6A0F6">var</span><span style="color:#CAD3F5"> list </span><span style="color:#8BD5CA">=</span><span style="color:#8BD5CA"> new</span><span style="color:#EED49F;font-style:italic"> List</span><span style="color:#91D7E3">&#x3C;</span><span style="color:#C6A0F6">int</span><span style="color:#91D7E3">></span><span style="color:#939AB7"> {</span><span style="color:#F5A97F"> 1</span><span style="color:#939AB7">,</span><span style="color:#F5A97F"> 2</span><span style="color:#939AB7">,</span><span style="color:#F5A97F"> 3</span><span style="color:#939AB7"> };</span></span></code></pre>
+<p>This is semantically equivalent to:</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="csharp"><code><span class="line"><span style="color:#C6A0F6">var</span><span style="color:#CAD3F5"> list </span><span style="color:#8BD5CA">=</span><span style="color:#8BD5CA"> new</span><span style="color:#EED49F;font-style:italic"> List</span><span style="color:#91D7E3">&#x3C;</span><span style="color:#C6A0F6">int</span><span style="color:#91D7E3">></span><span style="color:#939AB7">();</span></span>
+<span class="line"><span style="color:#CAD3F5">list</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">Add</span><span style="color:#939AB7">(</span><span style="color:#F5A97F">1</span><span style="color:#939AB7">);</span></span>
+<span class="line"><span style="color:#CAD3F5">list</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">Add</span><span style="color:#939AB7">(</span><span style="color:#F5A97F">2</span><span style="color:#939AB7">);</span></span>
+<span class="line"><span style="color:#CAD3F5">list</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">Add</span><span style="color:#939AB7">(</span><span style="color:#F5A97F">3</span><span style="color:#939AB7">);</span></span></code></pre>
+<p>This distinction becomes important when working with custom collections. If the <code>Add</code> method performs validation, triggers side effects, or involves synchronization (as in a concurrent collection), those operations execute after construction, not during it. Designing your <code>Add</code> method with that ordering in mind prevents a class of initialization bugs.</p>
+<h2 id="common-pitfalls">Common Pitfalls</h2>
+<p>This execution order creates several recurring traps:</p>
+<ol>
+<li>
+<p><strong>Constructor-time validation</strong>: If your constructor validates property values, it will always see default values when paired with an object initializer. The validation runs before the caller has had any opportunity to set the properties.</p>
+</li>
+<li>
+<p><strong>Dependent properties</strong>: Computed or derived properties that depend on other properties being populated will produce incorrect results if evaluated in the constructor.</p>
+</li>
+<li>
+<p><strong>Event wiring</strong>: If the constructor subscribes to events or registers callbacks that reference property values, those handlers will capture the default values rather than the values the caller intended.</p>
+</li>
+</ol>
+<h2 id="safer-patterns">Safer Patterns</h2>
+<p>Each of the following patterns avoids the two-phase initialization problem by ensuring that all required data is available at construction time.</p>
+<h3 id="1-immutable-objects-with-parameterized-constructors">1. Immutable Objects with Parameterized Constructors</h3>
+<p>The most straightforward approach is to require all necessary values as constructor parameters:</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="csharp"><code><span class="line"><span style="color:#C6A0F6">public</span><span style="color:#C6A0F6"> class</span><span style="color:#EED49F;font-style:italic"> Person</span></span>
+<span class="line"><span style="color:#939AB7">{</span></span>
+<span class="line"><span style="color:#C6A0F6">    public</span><span style="color:#C6A0F6"> string</span><span style="color:#CAD3F5"> Name </span><span style="color:#939AB7">{</span><span style="color:#C6A0F6"> get</span><span style="color:#939AB7">;</span><span style="color:#939AB7"> }</span></span>
+<span class="line"><span style="color:#C6A0F6">    public</span><span style="color:#C6A0F6"> int</span><span style="color:#CAD3F5"> Age </span><span style="color:#939AB7">{</span><span style="color:#C6A0F6"> get</span><span style="color:#939AB7">;</span><span style="color:#939AB7"> }</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#C6A0F6">    public</span><span style="color:#8AADF4;font-style:italic"> Person</span><span style="color:#939AB7">(</span><span style="color:#C6A0F6">string</span><span style="color:#CAD3F5"> name</span><span style="color:#939AB7">,</span><span style="color:#C6A0F6"> int</span><span style="color:#CAD3F5"> age</span><span style="color:#939AB7">)</span></span>
+<span class="line"><span style="color:#939AB7">    {</span></span>
+<span class="line"><span style="color:#CAD3F5">        Name </span><span style="color:#8BD5CA">=</span><span style="color:#CAD3F5"> name</span><span style="color:#939AB7">;</span></span>
+<span class="line"><span style="color:#CAD3F5">        Age </span><span style="color:#8BD5CA">=</span><span style="color:#CAD3F5"> age</span><span style="color:#939AB7">;</span></span>
+<span class="line"><span style="color:#939AB7">    }</span></span>
+<span class="line"><span style="color:#939AB7">}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#939AB7;font-style:italic">// Usage</span></span>
+<span class="line"><span style="color:#C6A0F6">var</span><span style="color:#CAD3F5"> person </span><span style="color:#8BD5CA">=</span><span style="color:#8BD5CA"> new</span><span style="color:#EED49F;font-style:italic"> Person</span><span style="color:#939AB7">(</span><span style="color:#A6DA95">"John"</span><span style="color:#939AB7">,</span><span style="color:#F5A97F"> 30</span><span style="color:#939AB7">);</span></span></code></pre>
+<p>This guarantees three things: every property is set before any constructor logic that depends on it, properties cannot be mutated after creation, and the object is never in a partially initialized state.</p>
+<h3 id="2-record-types-c-9">2. Record Types (C# 9+)</h3>
+<p>Record types express the same intent with far less ceremony:</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="csharp"><code><span class="line"><span style="color:#C6A0F6">public</span><span style="color:#C6A0F6"> record</span><span style="color:#EED49F;font-style:italic"> Person</span><span style="color:#939AB7">(</span><span style="color:#C6A0F6">string</span><span style="color:#CAD3F5"> Name</span><span style="color:#939AB7">,</span><span style="color:#C6A0F6"> int</span><span style="color:#CAD3F5"> Age</span><span style="color:#939AB7">);</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#939AB7;font-style:italic">// Usage</span></span>
+<span class="line"><span style="color:#C6A0F6">var</span><span style="color:#CAD3F5"> person </span><span style="color:#8BD5CA">=</span><span style="color:#8BD5CA"> new</span><span style="color:#EED49F;font-style:italic"> Person</span><span style="color:#939AB7">(</span><span style="color:#A6DA95">"John"</span><span style="color:#939AB7">,</span><span style="color:#F5A97F"> 30</span><span style="color:#939AB7">);</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#939AB7;font-style:italic">// Records support deconstruction</span></span>
+<span class="line"><span style="color:#C6A0F6">var</span><span style="color:#939AB7"> (</span><span style="color:#CAD3F5">name</span><span style="color:#939AB7">,</span><span style="color:#CAD3F5"> age</span><span style="color:#939AB7">)</span><span style="color:#8BD5CA"> =</span><span style="color:#CAD3F5"> person</span><span style="color:#939AB7">;</span></span></code></pre>
+<p>Records provide immutable properties, value-based equality, built-in deconstruction, and a concise positional syntax. For data-carrying types where identity is defined by the values rather than by reference, records are the idiomatic choice in modern C#.</p>
+<h3 id="3-factory-methods-with-private-constructors">3. Factory Methods with Private Constructors</h3>
+<p>When construction involves validation, transformation, or conditional logic that should not be the caller’s concern, a factory method paired with a private constructor provides a clean separation:</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="csharp"><code><span class="line"><span style="color:#C6A0F6">public</span><span style="color:#C6A0F6"> class</span><span style="color:#EED49F;font-style:italic"> Person</span></span>
+<span class="line"><span style="color:#939AB7">{</span></span>
+<span class="line"><span style="color:#C6A0F6">    public</span><span style="color:#C6A0F6"> string</span><span style="color:#CAD3F5"> Name </span><span style="color:#939AB7">{</span><span style="color:#C6A0F6"> get</span><span style="color:#939AB7">;</span><span style="color:#939AB7"> }</span></span>
+<span class="line"><span style="color:#C6A0F6">    public</span><span style="color:#C6A0F6"> int</span><span style="color:#CAD3F5"> Age </span><span style="color:#939AB7">{</span><span style="color:#C6A0F6"> get</span><span style="color:#939AB7">;</span><span style="color:#939AB7"> }</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#C6A0F6">    private</span><span style="color:#8AADF4;font-style:italic"> Person</span><span style="color:#939AB7">(</span><span style="color:#C6A0F6">string</span><span style="color:#CAD3F5"> name</span><span style="color:#939AB7">,</span><span style="color:#C6A0F6"> int</span><span style="color:#CAD3F5"> age</span><span style="color:#939AB7">)</span></span>
+<span class="line"><span style="color:#939AB7">    {</span></span>
+<span class="line"><span style="color:#CAD3F5">        Name </span><span style="color:#8BD5CA">=</span><span style="color:#CAD3F5"> name</span><span style="color:#939AB7">;</span></span>
+<span class="line"><span style="color:#CAD3F5">        Age </span><span style="color:#8BD5CA">=</span><span style="color:#CAD3F5"> age</span><span style="color:#939AB7">;</span></span>
+<span class="line"><span style="color:#939AB7">    }</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#C6A0F6">    public</span><span style="color:#C6A0F6"> static</span><span style="color:#EED49F;font-style:italic"> Person</span><span style="color:#8AADF4;font-style:italic"> Create</span><span style="color:#939AB7">(</span><span style="color:#C6A0F6">string</span><span style="color:#CAD3F5"> name</span><span style="color:#939AB7">,</span><span style="color:#C6A0F6"> int</span><span style="color:#CAD3F5"> age</span><span style="color:#939AB7">)</span></span>
+<span class="line"><span style="color:#939AB7">    {</span></span>
+<span class="line"><span style="color:#C6A0F6">        return</span><span style="color:#8BD5CA"> new</span><span style="color:#EED49F;font-style:italic"> Person</span><span style="color:#939AB7">(</span><span style="color:#CAD3F5">name</span><span style="color:#939AB7">,</span><span style="color:#CAD3F5"> age</span><span style="color:#939AB7">);</span></span>
+<span class="line"><span style="color:#939AB7">    }</span></span>
+<span class="line"><span style="color:#939AB7">}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#939AB7;font-style:italic">// Usage</span></span>
+<span class="line"><span style="color:#C6A0F6">var</span><span style="color:#CAD3F5"> person </span><span style="color:#8BD5CA">=</span><span style="color:#CAD3F5"> Person</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">Create</span><span style="color:#939AB7">(</span><span style="color:#A6DA95">"John"</span><span style="color:#939AB7">,</span><span style="color:#F5A97F"> 30</span><span style="color:#939AB7">);</span></span></code></pre>
+<p>Because the constructor is private, callers cannot use object initializers or bypass the factory method. All creation logic is centralized in one place, and the object is always fully initialized before it becomes accessible.</p>
+<h3 id="4-builder-pattern">4. Builder Pattern</h3>
+<p>When an object has many optional properties or when the construction process involves multiple steps, the Builder pattern provides a fluent API that accumulates configuration before producing the final object:</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="csharp"><code><span class="line"><span style="color:#C6A0F6">public</span><span style="color:#C6A0F6"> class</span><span style="color:#EED49F;font-style:italic"> PersonBuilder</span></span>
+<span class="line"><span style="color:#939AB7">{</span></span>
+<span class="line"><span style="color:#C6A0F6">    private</span><span style="color:#C6A0F6"> string</span><span style="color:#CAD3F5"> name</span><span style="color:#939AB7">;</span></span>
+<span class="line"><span style="color:#C6A0F6">    private</span><span style="color:#C6A0F6"> int</span><span style="color:#CAD3F5"> age</span><span style="color:#939AB7">;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#C6A0F6">    public</span><span style="color:#EED49F;font-style:italic"> PersonBuilder</span><span style="color:#8AADF4;font-style:italic"> WithName</span><span style="color:#939AB7">(</span><span style="color:#C6A0F6">string</span><span style="color:#CAD3F5"> name</span><span style="color:#939AB7">)</span></span>
+<span class="line"><span style="color:#939AB7">    {</span></span>
+<span class="line"><span style="color:#ED8796">        this</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">name </span><span style="color:#8BD5CA">=</span><span style="color:#CAD3F5"> name</span><span style="color:#939AB7">;</span></span>
+<span class="line"><span style="color:#C6A0F6">        return</span><span style="color:#ED8796"> this</span><span style="color:#939AB7">;</span></span>
+<span class="line"><span style="color:#939AB7">    }</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#C6A0F6">    public</span><span style="color:#EED49F;font-style:italic"> PersonBuilder</span><span style="color:#8AADF4;font-style:italic"> WithAge</span><span style="color:#939AB7">(</span><span style="color:#C6A0F6">int</span><span style="color:#CAD3F5"> age</span><span style="color:#939AB7">)</span></span>
+<span class="line"><span style="color:#939AB7">    {</span></span>
+<span class="line"><span style="color:#ED8796">        this</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">age </span><span style="color:#8BD5CA">=</span><span style="color:#CAD3F5"> age</span><span style="color:#939AB7">;</span></span>
+<span class="line"><span style="color:#C6A0F6">        return</span><span style="color:#ED8796"> this</span><span style="color:#939AB7">;</span></span>
+<span class="line"><span style="color:#939AB7">    }</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#C6A0F6">    public</span><span style="color:#EED49F;font-style:italic"> Person</span><span style="color:#8AADF4;font-style:italic"> Build</span><span style="color:#939AB7">()</span></span>
+<span class="line"><span style="color:#939AB7">    {</span></span>
+<span class="line"><span style="color:#C6A0F6">        return</span><span style="color:#8BD5CA"> new</span><span style="color:#EED49F;font-style:italic"> Person</span><span style="color:#939AB7">(</span><span style="color:#CAD3F5">name</span><span style="color:#939AB7">,</span><span style="color:#CAD3F5"> age</span><span style="color:#939AB7">);</span></span>
+<span class="line"><span style="color:#939AB7">    }</span></span>
+<span class="line"><span style="color:#939AB7">}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#939AB7;font-style:italic">// Usage</span></span>
+<span class="line"><span style="color:#C6A0F6">var</span><span style="color:#CAD3F5"> person </span><span style="color:#8BD5CA">=</span><span style="color:#8BD5CA"> new</span><span style="color:#EED49F;font-style:italic"> PersonBuilder</span><span style="color:#939AB7">()</span></span>
+<span class="line"><span style="color:#8BD5CA">    .</span><span style="color:#8AADF4;font-style:italic">WithName</span><span style="color:#939AB7">(</span><span style="color:#A6DA95">"John"</span><span style="color:#939AB7">)</span></span>
+<span class="line"><span style="color:#8BD5CA">    .</span><span style="color:#8AADF4;font-style:italic">WithAge</span><span style="color:#939AB7">(</span><span style="color:#F5A97F">30</span><span style="color:#939AB7">)</span></span>
+<span class="line"><span style="color:#8BD5CA">    .</span><span style="color:#8AADF4;font-style:italic">Build</span><span style="color:#939AB7">();</span></span></code></pre>
+<p>The builder accumulates state incrementally, but the target object is constructed atomically. Validation can run inside <code>Build()</code>, ensuring the final object meets all invariants.</p>
+<h2 id="best-practices">Best Practices</h2>
+<ol>
+<li>
+<p><strong>Favor immutability.</strong> Objects that are fully initialized at construction time and cannot be modified afterward eliminate an entire category of state-related bugs. This is doubly true when object initializers are involved, because mutable properties invite the two-phase initialization trap.</p>
+</li>
+<li>
+<p><strong>Use constructor parameters for required data.</strong> If a property must be set for the object to function correctly, make it a constructor parameter. This turns a runtime surprise into a compile-time error.</p>
+</li>
+<li>
+<p><strong>Validate early, validate in the constructor.</strong> When using parameterized constructors, the constructor is the natural place for input validation. The object either constructs successfully in a valid state or throws before it ever exists.</p>
+</li>
+<li>
+<p><strong>Reserve object initializers for optional, non-critical properties.</strong> Object initializers work well for configuration-style properties that have sensible defaults. They are a poor fit for properties that drive core behavior.</p>
+</li>
+<li>
+<p><strong>Remember that collection initializers follow the same rules.</strong> The <code>Add</code> calls happen after construction, so any constructor logic in your custom collection will not see the initial items.</p>
+</li>
+</ol>
+<h2 id="under-the-hood">Under the Hood</h2>
+<p>The C# compiler transforms object initializer syntax into a constructor call followed by a sequence of property setter calls. Examining the generated IL makes the ordering unambiguous:</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>// Create new instance</span></span>
+<span class="line"><span>IL_0000: newobj instance void Person::.ctor()</span></span>
+<span class="line"><span>IL_0005: dup</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>// Set Name property</span></span>
+<span class="line"><span>IL_0006: ldstr "John"</span></span>
+<span class="line"><span>IL_000B: callvirt instance void Person::set_Name(string)</span></span>
+<span class="line"><span>IL_0010: dup</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>// Set Age property</span></span>
+<span class="line"><span>IL_0011: ldc.i4.s 30</span></span>
+<span class="line"><span>IL_0013: callvirt instance void Person::set_Age(int32)</span></span></code></pre>
+<p>The <code>newobj</code> instruction runs the constructor. Only after it returns do the <code>callvirt</code> instructions execute the property setters. There is no mechanism for the constructor to defer to or interleave with the initializer. They are separate operations at the IL level.</p>
+<p>You can explore these transformations yourself using tools like <a href="https://sharplab.io/">SharpLab</a> or <a href="https://dotnetfiddle.net/">.NET Fiddle</a>.</p>
+<h2 id="conclusion">Conclusion</h2>
+<p>The execution order of object initializers in C# is deterministic and well-defined: the constructor runs first, and property assignments follow. This is not a quirk or an edge case. It is a fundamental aspect of how the language compiles initializer syntax. Understanding this ordering is essential for writing constructors that behave predictably and for choosing initialization patterns that keep your objects in a consistent state from the moment they are created.</p>
+<p>For the authoritative specification, see the <a href="https://docs.microsoft.com/en-us/dotnet/csharp/programming-guide/classes-and-structs/object-and-collection-initializers">Microsoft documentation on Object and Collection Initializers</a>.</p>
+<h2 id="references">References</h2>
+<ul>
+<li><a href="https://docs.microsoft.com/en-us/dotnet/csharp/language-reference/language-specification/expressions#object-initializers">C# Language Specification</a></li>
+<li><a href="https://docs.microsoft.com/en-us/dotnet/csharp/programming-guide/classes-and-structs/object-and-collection-initializers">C# Object Initializers Documentation</a></li>
+<li><a href="https://docs.microsoft.com/en-us/dotnet/csharp/programming-guide/classes-and-structs/object-and-collection-initializers#collection-initializers">C# Collection Initializers Documentation</a></li>
+<li><a href="https://refactoring.guru/design-patterns/factory-method">Factory Method Pattern</a></li>
+<li><a href="https://refactoring.guru/design-patterns/builder">Builder Pattern</a></li>
+<li><a href="https://github.com/dotnet/roslyn/blob/main/src/Compilers/CSharp/Portable/Binder/Binder_Expressions.cs">Roslyn Compiler Source</a></li>
+<li><a href="https://sharplab.io/">SharpLab</a> - Interactive C# compiler explorer</li>
+</ul> </div> </article>  </main> <footer class="site-footer" data-astro-cid-sz7xmlte> <div class="container footer-inner" data-astro-cid-sz7xmlte> <div class="footer-links" data-astro-cid-sz7xmlte> <a href="mailto:matthew.edmondson@gmail.com" data-astro-cid-sz7xmlte>Email</a> <a href="https://www.linkedin.com/in/medmondson-aus/" target="_blank" rel="noopener" data-astro-cid-sz7xmlte>LinkedIn</a> <a href="https://github.com/matt-edmondson" target="_blank" rel="noopener" data-astro-cid-sz7xmlte>GitHub</a> <a href="https://github.com/ktsu-dev" target="_blank" rel="noopener" data-astro-cid-sz7xmlte>ktsu.dev</a> </div> <p class="footer-copy" data-astro-cid-sz7xmlte>&copy; 2026 Matthew Edmondson</p> </div> </footer>  </body></html> 

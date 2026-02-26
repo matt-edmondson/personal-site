@@ -1,0 +1,175 @@
+<!DOCTYPE html><html lang="en"> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="description" content="A deep dive into C# IDE0055 formatting rule's unexpected behavior with using directives, explaining why some formatting issues don't trigger violations and how to handle this quirk."><title>C# Using Directives: IDE0055 Format Violations Don&#39;t Always Trigger as Expected | Matthew Edmondson</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"><link rel="stylesheet" href="/2026/_astro/_slug_.Ccu8Iide.css">
+<style>.breadcrumb[data-astro-cid-4sn4zg3r]{margin-bottom:2rem}.breadcrumb[data-astro-cid-4sn4zg3r] a[data-astro-cid-4sn4zg3r]{color:var(--ctp-overlay1);font-size:.9rem}.breadcrumb[data-astro-cid-4sn4zg3r] a[data-astro-cid-4sn4zg3r]:hover{color:var(--ctp-sapphire)}.post-header[data-astro-cid-4sn4zg3r]{margin-bottom:2rem}.post-meta[data-astro-cid-4sn4zg3r]{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}.post-meta[data-astro-cid-4sn4zg3r] time[data-astro-cid-4sn4zg3r]{font-size:.85rem;color:var(--ctp-overlay1);font-family:JetBrains Mono,monospace}.post-categories[data-astro-cid-4sn4zg3r]{display:flex;gap:.4rem;flex-wrap:wrap}.category-tag[data-astro-cid-4sn4zg3r]{font-size:.75rem;color:var(--ctp-rosewater);background-color:var(--ctp-surface0);padding:.15rem .6rem;border-radius:4px}.post-content[data-astro-cid-4sn4zg3r]{max-width:900px}.post-content[data-astro-cid-4sn4zg3r] h1{font-size:2.5rem;margin-bottom:.3em}.post-content[data-astro-cid-4sn4zg3r] h2{margin-top:2rem}.post-content[data-astro-cid-4sn4zg3r] h3{margin-top:1.5rem}.post-content[data-astro-cid-4sn4zg3r] figure{margin:1.5rem 0;border:1px solid var(--ctp-surface0);border-radius:8px;overflow:hidden}.post-content[data-astro-cid-4sn4zg3r] figure img{border-radius:0;border:none;margin:0}.post-content[data-astro-cid-4sn4zg3r] figure figcaption{padding:.5rem .75rem;background-color:var(--ctp-mantle);border-top:1px solid var(--ctp-surface0)}.post-content[data-astro-cid-4sn4zg3r] img:not(figure img){margin:1.5rem 0;border:1px solid var(--ctp-surface0)}.post-content[data-astro-cid-4sn4zg3r] hr{margin:2.5rem 0}@media(max-width:768px){.post-content[data-astro-cid-4sn4zg3r] h1{font-size:1.8rem}}
+</style></head> <body> <header class="site-header" data-astro-cid-3ef6ksr2> <div class="container header-inner" data-astro-cid-3ef6ksr2> <a href="/2026/" class="site-title" data-astro-cid-3ef6ksr2>Matthew Edmondson</a> <nav class="site-nav" data-astro-cid-3ef6ksr2> <a href="/2026/" class="nav-link active" data-astro-cid-3ef6ksr2> Home </a><a href="/2026/about/" class="nav-link" data-astro-cid-3ef6ksr2> About </a><a href="/2026/game-development/" class="nav-link" data-astro-cid-3ef6ksr2> Games </a><a href="/2026/software-engineering/" class="nav-link" data-astro-cid-3ef6ksr2> Software </a><a href="/2026/production/" class="nav-link" data-astro-cid-3ef6ksr2> Production </a><a href="/2026/devops/" class="nav-link" data-astro-cid-3ef6ksr2> DevOps </a><a href="/2026/3d-printing/" class="nav-link" data-astro-cid-3ef6ksr2> 3D Printing </a><a href="/2026/electronics/" class="nav-link" data-astro-cid-3ef6ksr2> Electronics </a><a href="/2026/photography/" class="nav-link" data-astro-cid-3ef6ksr2> Photography </a><a href="/2026/blog/" class="nav-link active" data-astro-cid-3ef6ksr2> Blog </a> </nav> <button class="mobile-menu-btn" aria-label="Toggle menu" data-astro-cid-3ef6ksr2> <span data-astro-cid-3ef6ksr2></span><span data-astro-cid-3ef6ksr2></span><span data-astro-cid-3ef6ksr2></span> </button> </div> </header>  <script type="module">const e=document.querySelector(".mobile-menu-btn"),t=document.querySelector(".site-nav");e?.addEventListener("click",()=>t?.classList.toggle("open"));</script> <main>  <article class="blog-post container section" data-astro-cid-4sn4zg3r> <nav class="breadcrumb" data-astro-cid-4sn4zg3r> <a href="/2026/blog/" data-astro-cid-4sn4zg3r>&larr; Blog</a> </nav> <div class="post-header" data-astro-cid-4sn4zg3r> <div class="post-meta" data-astro-cid-4sn4zg3r> <time datetime="2025-07-18" data-astro-cid-4sn4zg3r>July 18, 2025</time> <div class="post-categories" data-astro-cid-4sn4zg3r> <span class="category-tag" data-astro-cid-4sn4zg3r>Development</span><span class="category-tag" data-astro-cid-4sn4zg3r>C#</span> </div> </div> </div> <div class="post-content" data-astro-cid-4sn4zg3r> <h1 id="c-using-directives-ide0055-format-violations-dont-always-trigger-as-expected">C# Using Directives: IDE0055 Format Violations Don’t Always Trigger as Expected</h1>
+<blockquote>
+<p><strong>Update (February 2026):</strong> This issue has been <strong>resolved</strong>. The Roslyn team merged <a href="https://github.com/dotnet/roslyn/pull/81202">PR #81202</a> on November 13, 2025, which fixes IDE0055 to enforce <code>dotnet_separate_import_directive_groups</code> based on <strong>grouping (contiguity)</strong> rather than <strong>alphabetical sorting</strong>. The fix shipped after the .NET 10.0 GA release (November 11, 2025) and is expected to be available in .NET 10 servicing updates (SDK 10.0.1xx+). See the <a href="#resolution">Resolution</a> section below for details.</p>
+</blockquote>
+<p>Many C# teams rely on analyzer rule IDE0055 to enforce consistent code formatting across their projects. It is one of the standard tools in the .editorconfig-driven approach to code style, and for most formatting concerns, it works as expected. However, I discovered an undocumented interaction between IDE0055 and the <code>dotnet_separate_import_directive_groups</code> option that caused the rule to silently skip violations under specific conditions. This post documents the issue, the root cause in the Roslyn source, the real-world consequences, and the eventual fix.</p>
+<h2 id="the-unexpected-behavior">The Unexpected Behavior</h2>
+<p>While configuring formatting rules for a project, I noticed that IDE0055 was not flagging certain files where using directives clearly lacked the required group separators. After investigation, I <a href="https://github.com/dotnet/roslyn/issues/77831">reported the issue</a> to the Roslyn team.</p>
+<p>The core finding was this: <strong>IDE0055 only enforced the separation of using directive groups when those directives were already in alphabetical order.</strong> If the directives were out of alphabetical order, even if they were properly grouped by namespace, no violation was reported.</p>
+<p>The following two examples illustrate the discrepancy.</p>
+<h3 id="example-1-alphabetically-sorted-directives-triggers-ide0055">Example 1: Alphabetically Sorted Directives (Triggers IDE0055)</h3>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="csharp"><code><span class="line"><span style="color:#C6A0F6">namespace</span><span style="color:#EED49F;font-style:italic"> MyNamespace</span><span style="color:#939AB7">;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#C6A0F6">using</span><span style="color:#EED49F;font-style:italic"> Azure</span><span style="color:#8BD5CA">.</span><span style="color:#EED49F;font-style:italic">Storage</span><span style="color:#8BD5CA">.</span><span style="color:#EED49F;font-style:italic">Blobs</span><span style="color:#939AB7">;</span></span>
+<span class="line"><span style="color:#C6A0F6">using</span><span style="color:#EED49F;font-style:italic"> Azure</span><span style="color:#8BD5CA">.</span><span style="color:#EED49F;font-style:italic">Storage</span><span style="color:#8BD5CA">.</span><span style="color:#EED49F;font-style:italic">Sas</span><span style="color:#939AB7">;</span></span>
+<span class="line"><span style="color:#C6A0F6">using</span><span style="color:#EED49F;font-style:italic"> NuGet</span><span style="color:#8BD5CA">.</span><span style="color:#EED49F;font-style:italic">Versioning</span><span style="color:#939AB7">;</span></span>
+<span class="line"><span style="color:#C6A0F6">using</span><span style="color:#EED49F;font-style:italic"> System</span><span style="color:#8BD5CA">.</span><span style="color:#EED49F;font-style:italic">Diagnostics</span><span style="color:#939AB7">;</span></span></code></pre>
+<p>With <code>dotnet_separate_import_directive_groups = true</code> in <code>.editorconfig</code>, the analyzer correctly flags this code because the Azure, NuGet, and System groups should be separated by blank lines.</p>
+<h3 id="example-2-non-alphabetically-sorted-directives-no-ide0055-violation">Example 2: Non-Alphabetically Sorted Directives (No IDE0055 Violation)</h3>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="csharp"><code><span class="line"><span style="color:#C6A0F6">namespace</span><span style="color:#EED49F;font-style:italic"> MyNamespace</span><span style="color:#939AB7">;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#C6A0F6">using</span><span style="color:#EED49F;font-style:italic"> Azure</span><span style="color:#8BD5CA">.</span><span style="color:#EED49F;font-style:italic">Storage</span><span style="color:#8BD5CA">.</span><span style="color:#EED49F;font-style:italic">Blobs</span><span style="color:#939AB7">;</span></span>
+<span class="line"><span style="color:#C6A0F6">using</span><span style="color:#EED49F;font-style:italic"> Azure</span><span style="color:#8BD5CA">.</span><span style="color:#EED49F;font-style:italic">Storage</span><span style="color:#8BD5CA">.</span><span style="color:#EED49F;font-style:italic">Sas</span><span style="color:#939AB7">;</span></span>
+<span class="line"><span style="color:#C6A0F6">using</span><span style="color:#EED49F;font-style:italic"> System</span><span style="color:#8BD5CA">.</span><span style="color:#EED49F;font-style:italic">Diagnostics</span><span style="color:#939AB7">;</span></span>
+<span class="line"><span style="color:#C6A0F6">using</span><span style="color:#EED49F;font-style:italic"> NuGet</span><span style="color:#8BD5CA">.</span><span style="color:#EED49F;font-style:italic">Versioning</span><span style="color:#939AB7">;</span></span></code></pre>
+<p>This code has the same formatting problem (unseparated groups) but <strong>does not trigger a violation</strong>. The only difference is that <code>System.Diagnostics</code> and <code>NuGet.Versioning</code> are not in alphabetical order.</p>
+<h2 id="why-this-happened-prior-to-the-fix">Why This Happened (Prior to the Fix)</h2>
+<p>I traced the cause to the <code>TokenBasedFormattingRule.AdjustNewLinesAfterSemicolonToken()</code> method in the Roslyn source. The relevant code path contained this conditional check:</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="csharp"><code><span class="line"><span style="color:#C6A0F6">if</span><span style="color:#939AB7"> (</span><span style="color:#CAD3F5">usings</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">IsSorted</span><span style="color:#939AB7">(</span><span style="color:#CAD3F5">UsingsAndExternAliasesDirectiveComparer</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">SystemFirstInstance</span><span style="color:#939AB7">)</span><span style="color:#8BD5CA"> ||</span></span>
+<span class="line"><span style="color:#CAD3F5">    usings</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">IsSorted</span><span style="color:#939AB7">(</span><span style="color:#CAD3F5">UsingsAndExternAliasesDirectiveComparer</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">NormalInstance</span><span style="color:#939AB7">))</span></span>
+<span class="line"><span style="color:#939AB7">{</span></span>
+<span class="line"><span style="color:#939AB7;font-style:italic">    // Only apply the formatting rule if usings are sorted</span></span>
+<span class="line"><span style="color:#939AB7;font-style:italic">    // ...</span></span>
+<span class="line"><span style="color:#939AB7">}</span></span></code></pre>
+<p>The formatting rule intentionally verified that the using directives were already sorted before enforcing group separation. A comment in the Roslyn source confirmed this was deliberate:</p>
+<blockquote>
+<p>“if the user is separating using-groups, and we’re between two usings, and these usings <em>should</em> be separated, then do so (if the usings were already properly sorted).”</p>
+</blockquote>
+<p>The original intent was presumably to avoid inserting separators into a disordered list of usings, where group boundaries would be ambiguous. In practice, however, this created a silent gap in enforcement.</p>
+<h2 id="the-documentation-gap">The Documentation Gap</h2>
+<p>None of this behavior was documented. The <a href="https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/style-rules/dotnet-formatting-options#dotnet%5Fseparate%5Fimport%5Fdirective%5Fgroups">official documentation for <code>dotnet_separate_import_directive_groups</code></a> made no mention of a prerequisite that using directives must be alphabetically sorted for the rule to take effect. The option appeared to be unconditional, and developers configured it with that expectation.</p>
+<h2 id="impact-and-implications">Impact and Implications</h2>
+<p>The hidden dependency on sorting order produced several concrete problems:</p>
+<ol>
+<li>
+<p><strong>Inconsistent enforcement.</strong> The same logical violation (missing group separators) would be reported in one file and silently ignored in another, depending on an unrelated property of the code (alphabetical order).</p>
+</li>
+<li>
+<p><strong>Silent non-compliance.</strong> Files that appeared to conform to the team’s coding standard actually violated it, with no analyzer warning to surface the discrepancy. Over time, this led to codebase inconsistency that was difficult to detect through automated tooling.</p>
+</li>
+<li>
+<p><strong>Misleading configuration.</strong> Developers reasonably believed that enabling the option was sufficient to enforce group separation. The absence of warnings on certain files reinforced the false impression that those files were already compliant.</p>
+</li>
+</ol>
+<h2 id="real-world-impact-scenarios">Real-World Impact Scenarios</h2>
+<p>While this may appear to be a narrow formatting concern, its effects propagated through several common development workflows.</p>
+<h3 id="enforcing-corporate-coding-standards">Enforcing Corporate Coding Standards</h3>
+<p>Organizations that rely on automated analysis to enforce coding standards had a gap in their validation pipeline. Code that appeared compliant could pass all automated checks while actually violating the intended standard, undermining confidence in the tooling.</p>
+<h3 id="code-review-inconsistencies-and-team-onboarding">Code Review Inconsistencies and Team Onboarding</h3>
+<p>When the same logical issue triggers violations in some files but not others, code reviews become unpredictable. Reviewers may enforce standards inconsistently, and new team members struggle to understand why identical patterns are flagged in one context and ignored in another. This erodes trust in the development process and increases onboarding friction.</p>
+<h3 id="build-server-validation">Build Server Validation</h3>
+<p>Teams that configure their builds to fail on style violations encountered a frustrating asymmetry: builds might pass locally but fail on the build server, or vice versa, depending on the ordering of usings in the files being checked and which tools were performing the validation.</p>
+<h3 id="legacy-code-migration">Legacy Code Migration</h3>
+<p>When migrating legacy codebases to modern formatting standards, teams depend on automated tooling to identify every instance of non-compliance. If some violations are invisible to the analyzer, pockets of legacy formatting persist through the migration, creating long-lived technical debt that requires manual intervention to discover and correct.</p>
+<h3 id="cross-project-consistency">Cross-Project Consistency</h3>
+<p>In solutions with multiple projects sharing developers and code, the inconsistent enforcement led to subtle formatting divergence across projects. Developers moving between projects encountered different formatting patterns despite identical <code>.editorconfig</code> configurations, making code navigation and maintenance more difficult than necessary.</p>
+<h2 id="the-core-issue">The Core Issue</h2>
+<p>What made this problem particularly stubborn was that the standard remediation approaches did not address it:</p>
+<ol>
+<li>
+<p><strong>Combining rules did not help.</strong> Configuring both <code>dotnet_sort_system_directives_first</code> and <code>dotnet_separate_import_directive_groups</code> still left the issue in place. The sorting rule ordered System namespaces before others, but without full alphabetical order within each group, the separation rule remained inactive.</p>
+</li>
+<li>
+<p><strong>Code Cleanup did not fix it.</strong> Visual Studio’s Code Cleanup feature operates only on triggered violations. Since the rule never triggered for non-sorted usings, Code Cleanup had nothing to act on.</p>
+</li>
+<li>
+<p><strong>Format Document did not catch it.</strong> The Format Document command similarly relied on the rule firing, and in the absence of a violation, it left the non-compliant formatting untouched.</p>
+</li>
+</ol>
+<h2 id="working-around-the-issue">Working Around the Issue</h2>
+<blockquote>
+<p><strong>Note:</strong> If you are using a .NET SDK version that includes the fix (see <a href="#resolution">Resolution</a> below), these workarounds are no longer necessary. Updating your SDK is the recommended solution.</p>
+</blockquote>
+<p>For teams still on older SDK versions, the following approaches mitigate the problem:</p>
+<h3 id="1-update-your-net-sdk">1. Update Your .NET SDK</h3>
+<p>The most effective resolution is to update to a .NET SDK version that includes the Roslyn fix from <a href="https://github.com/dotnet/roslyn/pull/81202">PR #81202</a>. The fix was merged on November 13, 2025, and is expected in .NET 10 servicing updates (SDK 10.0.1xx+).</p>
+<h3 id="2-manual-inspection">2. Manual Inspection</h3>
+<p>If updating is not feasible, manual review remains the only reliable way to identify this specific formatting issue. Teams can also develop custom scripts or tooling to scan for unseparated using groups.</p>
+<h3 id="3-custom-roslyn-analyzer">3. Custom Roslyn Analyzer</h3>
+<p>A custom Roslyn analyzer that checks for using directive grouping regardless of sorting order provides a permanent solution for older target frameworks. This requires development effort, but the analyzer can be packaged as a NuGet package and shared across the organization.</p>
+<h3 id="4-documentation-and-team-awareness">4. Documentation and Team Awareness</h3>
+<p>Ensuring that the team understands this quirk reduces confusion during code reviews and prevents wasted time investigating why the analyzer does not flag certain files.</p>
+<h3 id="5-comprehensive-editorconfig">5. Comprehensive EditorConfig</h3>
+<p>While a comprehensive <code>.editorconfig</code> does not fully solve the issue on older SDKs, it minimizes the window of opportunity for non-compliance when combined with deliberate formatting practices:</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="ini"><code><span class="line"><span style="color:#939AB7;font-style:italic"># .editorconfig</span></span>
+<span class="line"><span style="color:#939AB7;font-style:italic"># Enforce using directive sorting and grouping</span></span>
+<span class="line"><span style="color:#8AADF4">dotnet_sort_system_directives_first</span><span style="color:#8BD5CA"> =</span><span style="color:#CAD3F5"> true</span></span>
+<span class="line"><span style="color:#8AADF4">dotnet_separate_import_directive_groups</span><span style="color:#8BD5CA"> =</span><span style="color:#CAD3F5"> true</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#939AB7;font-style:italic"># Make the rule an error to catch it during build</span></span>
+<span class="line"><span style="color:#8AADF4">dotnet_diagnostic.IDE0055.severity</span><span style="color:#8BD5CA"> =</span><span style="color:#CAD3F5"> error</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#939AB7;font-style:italic"># Other related formatting options</span></span>
+<span class="line"><span style="color:#8AADF4">csharp_using_directive_placement</span><span style="color:#8BD5CA"> =</span><span style="color:#CAD3F5"> outside_namespace</span></span></code></pre>
+<p>The strategy is to ensure usings are properly sorted <em>first</em>, through manual formatting or automated tools, so that IDE0055 can then effectively enforce grouping. With the fix applied, this <code>.editorconfig</code> configuration works as originally expected without the sorting prerequisite.</p>
+<h2 id="affected-tools-and-automation">Affected Tools and Automation</h2>
+<p>This issue affected a broad range of tools and automation systems that rely on <code>.editorconfig</code> and Roslyn analyzers to enforce code standards.</p>
+<h3 id="cicd-pipeline-tools">CI/CD Pipeline Tools</h3>
+<ul>
+<li><strong>GitHub Actions workflows</strong> running <code>dotnet format</code> to validate pull requests</li>
+<li><strong>Azure DevOps build pipelines</strong> with code formatting quality gates</li>
+<li><strong>Jenkins jobs</strong> enforcing .NET code style compliance</li>
+<li><strong>TeamCity build configurations</strong> that fail on style violations</li>
+</ul>
+<p>These systems could inconsistently enforce standards, allowing builds to pass that should have failed or producing failures that were difficult to reproduce locally.</p>
+<h3 id="code-analysis-tools">Code Analysis Tools</h3>
+<ul>
+<li><strong>SonarQube/SonarCloud</strong> .NET code style checks</li>
+<li><strong>NDepend</strong> code rules incorporating style validation</li>
+<li><strong>StyleCop Analyzers</strong> interacting with built-in Roslyn analyzers</li>
+<li><strong>JetBrains ReSharper/Rider</strong> code cleanup and inspections</li>
+</ul>
+<p>Different analysis tools could report conflicting results depending on how they interpreted and applied the underlying rules.</p>
+<h3 id="git-hooks-and-pre-commit-validation">Git Hooks and Pre-Commit Validation</h3>
+<ul>
+<li><strong>Husky.NET</strong> pre-commit hooks running formatting checks</li>
+<li><strong>Git pre-commit hooks</strong> using <code>dotnet format --verify-no-changes</code></li>
+<li><strong>Local git hooks</strong> enforcing organization-wide standards</li>
+</ul>
+<p>These systems could fail to catch formatting issues that should have been corrected before committing.</p>
+<h3 id="ide-extensions-and-plugins">IDE Extensions and Plugins</h3>
+<ul>
+<li><strong>Visual Studio extensions</strong> for code cleanup and formatting</li>
+<li><strong>VS Code extensions</strong> such as C# Dev Kit</li>
+<li><strong>Custom IDE plugins</strong> built for organization-specific standards</li>
+</ul>
+<p>IDE plugins could apply inconsistent fixes or fail to identify violations, creating a disconnect between what developers saw locally and what the CI pipeline enforced.</p>
+<p>The inconsistency of IDE0055’s behavior meant that none of these tools could reliably enforce the intended standard, undermining automated code quality workflows throughout the development lifecycle.</p>
+<h2 id="technical-explanation">Technical Explanation</h2>
+<p>The root cause was a hidden dependency in IDE0055’s implementation of <code>dotnet_separate_import_directive_groups</code>. The <code>UsingsAndExternAliasesOrganizer.NeedsGrouping()</code> method correctly determined when two namespaces should belong to different groups based on their first token. However, the actual enforcement of group separation was gated behind a check that the using directives were already sorted in one of two orders:</p>
+<ol>
+<li>Full alphabetical order, or</li>
+<li>System namespaces first, followed by other namespaces in alphabetical order</li>
+</ol>
+<p>This implementation detail contradicted the documented behavior of both <code>dotnet_separate_import_directive_groups</code> and <code>dotnet_sort_system_directives_first</code>, creating a gap between what the documentation promised and what the tooling delivered.</p>
+<h2 id="resolution">Resolution</h2>
+<p>On November 13, 2025, the Roslyn team merged <a href="https://github.com/dotnet/roslyn/pull/81202">PR #81202</a>, resolving the issue. The fix was reviewed and merged by Cyrus Najmabadi (a Roslyn team contributor) and approved by Joe Robich (a Roslyn team member).</p>
+<h3 id="what-changed">What Changed</h3>
+<p>The fix fundamentally changed how IDE0055 decides whether to enforce group separation:</p>
+<ul>
+<li><strong>Before</strong>: The rule checked if usings were <strong>alphabetically sorted</strong> (either fully sorted or sorted with System namespaces first). Only if they were sorted would it enforce group separation.</li>
+<li><strong>After</strong>: The rule checks if usings are <strong>properly grouped</strong> (contiguous). As long as all usings sharing the same first namespace token are adjacent to each other, group separators are enforced regardless of alphabetical order.</li>
+</ul>
+<p>The old sorting check in <code>TokenBasedFormattingRule.cs</code>:</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="csharp"><code><span class="line"><span style="color:#C6A0F6">if</span><span style="color:#939AB7"> (</span><span style="color:#CAD3F5">usings</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">IsSorted</span><span style="color:#939AB7">(</span><span style="color:#CAD3F5">UsingsAndExternAliasesDirectiveComparer</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">SystemFirstInstance</span><span style="color:#939AB7">)</span><span style="color:#8BD5CA"> ||</span></span>
+<span class="line"><span style="color:#CAD3F5">    usings</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">IsSorted</span><span style="color:#939AB7">(</span><span style="color:#CAD3F5">UsingsAndExternAliasesDirectiveComparer</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">NormalInstance</span><span style="color:#939AB7">))</span></span></code></pre>
+<p>Was replaced with a new <code>AreUsingsProperlyGrouped()</code> method that checks <strong>contiguity</strong>, verifying that all usings with the same first namespace token appear together, without requiring any particular order between groups.</p>
+<h3 id="what-this-means-in-practice">What This Means in Practice</h3>
+<p>With the fix applied, <strong>Example 2 from above now correctly triggers an IDE0055 violation</strong>, because the Azure, System, and NuGet groups are contiguous even though they are not alphabetically sorted. The only scenario where separators are not enforced is when usings of the same namespace group are genuinely scattered. For example, Azure usings at both the beginning and end of the list with other namespaces in between, since the grouping boundaries would be ambiguous in that case.</p>
+<h3 id="availability">Availability</h3>
+<p>The fix was merged to Roslyn’s main branch on November 13, 2025, two days after the .NET 10.0 GA release (November 11, 2025). It is expected to be available in .NET 10 servicing SDK updates (10.0.1xx+). Users on .NET 9 or earlier will need to upgrade to a .NET 10+ SDK to benefit from this fix.</p>
+<h2 id="conclusion">Conclusion</h2>
+<p>This article documented an undocumented behavior in IDE0055’s handling of using directive formatting, a gap between the expected and actual functionality of a widely used code analysis rule. The issue report led to a productive discussion with the Roslyn team, and the bug was ultimately fixed in <a href="https://github.com/dotnet/roslyn/pull/81202">PR #81202</a>, which shifted the enforcement logic from requiring alphabetical sorting to requiring contiguous grouping.</p>
+<p>For teams still on older SDK versions, the workarounds described above remain relevant. For everyone else, updating to a .NET SDK that includes the fix is the straightforward path forward.</p>
+<blockquote>
+<p><strong>Note</strong>: The original behavior described in this article was verified with .NET SDK version 9.0.201 and Visual Studio 2022 (17.13.5). The fix was merged into Roslyn on November 13, 2025 and is expected in .NET 10 servicing SDK updates. Verify your SDK version includes the fix by testing with non-sorted but contiguous using directives.</p>
+</blockquote>
+<h2 id="references">References</h2>
+<ul>
+<li><a href="https://github.com/dotnet/roslyn/issues/77831">My Issue Report: Undocumented requirement for import directives to be alphabetically sorted to trigger IDE0055</a></li>
+<li><a href="https://github.com/dotnet/roslyn/pull/81202">Fix PR #81202: Enforce import directive grouping when groups are contiguous, regardless of sorting</a></li>
+<li><a href="https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/style-rules/dotnet-formatting-options">Microsoft Docs: .NET formatting options</a></li>
+<li><a href="https://github.com/dotnet/roslyn">Roslyn GitHub Repository</a></li>
+</ul> </div> </article>  </main> <footer class="site-footer" data-astro-cid-sz7xmlte> <div class="container footer-inner" data-astro-cid-sz7xmlte> <div class="footer-links" data-astro-cid-sz7xmlte> <a href="mailto:matthew.edmondson@gmail.com" data-astro-cid-sz7xmlte>Email</a> <a href="https://www.linkedin.com/in/medmondson-aus/" target="_blank" rel="noopener" data-astro-cid-sz7xmlte>LinkedIn</a> <a href="https://github.com/matt-edmondson" target="_blank" rel="noopener" data-astro-cid-sz7xmlte>GitHub</a> <a href="https://github.com/ktsu-dev" target="_blank" rel="noopener" data-astro-cid-sz7xmlte>ktsu.dev</a> </div> <p class="footer-copy" data-astro-cid-sz7xmlte>&copy; 2026 Matthew Edmondson</p> </div> </footer>  </body></html> 

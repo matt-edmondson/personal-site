@@ -1,0 +1,256 @@
+<!DOCTYPE html><html lang="en"> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="description" content="A scientific approach to debugging .NET systems: correlation IDs for request tracing, structured logging, Activity-based distributed tracing, and practical patterns for finding bugs faster."><title>Systematic Debugging with Correlation IDs in .NET | Matthew Edmondson</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"><link rel="stylesheet" href="/2026/_astro/_slug_.Ccu8Iide.css">
+<style>.breadcrumb[data-astro-cid-4sn4zg3r]{margin-bottom:2rem}.breadcrumb[data-astro-cid-4sn4zg3r] a[data-astro-cid-4sn4zg3r]{color:var(--ctp-overlay1);font-size:.9rem}.breadcrumb[data-astro-cid-4sn4zg3r] a[data-astro-cid-4sn4zg3r]:hover{color:var(--ctp-sapphire)}.post-header[data-astro-cid-4sn4zg3r]{margin-bottom:2rem}.post-meta[data-astro-cid-4sn4zg3r]{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}.post-meta[data-astro-cid-4sn4zg3r] time[data-astro-cid-4sn4zg3r]{font-size:.85rem;color:var(--ctp-overlay1);font-family:JetBrains Mono,monospace}.post-categories[data-astro-cid-4sn4zg3r]{display:flex;gap:.4rem;flex-wrap:wrap}.category-tag[data-astro-cid-4sn4zg3r]{font-size:.75rem;color:var(--ctp-rosewater);background-color:var(--ctp-surface0);padding:.15rem .6rem;border-radius:4px}.post-content[data-astro-cid-4sn4zg3r]{max-width:900px}.post-content[data-astro-cid-4sn4zg3r] h1{font-size:2.5rem;margin-bottom:.3em}.post-content[data-astro-cid-4sn4zg3r] h2{margin-top:2rem}.post-content[data-astro-cid-4sn4zg3r] h3{margin-top:1.5rem}.post-content[data-astro-cid-4sn4zg3r] figure{margin:1.5rem 0;border:1px solid var(--ctp-surface0);border-radius:8px;overflow:hidden}.post-content[data-astro-cid-4sn4zg3r] figure img{border-radius:0;border:none;margin:0}.post-content[data-astro-cid-4sn4zg3r] figure figcaption{padding:.5rem .75rem;background-color:var(--ctp-mantle);border-top:1px solid var(--ctp-surface0)}.post-content[data-astro-cid-4sn4zg3r] img:not(figure img){margin:1.5rem 0;border:1px solid var(--ctp-surface0)}.post-content[data-astro-cid-4sn4zg3r] hr{margin:2.5rem 0}@media(max-width:768px){.post-content[data-astro-cid-4sn4zg3r] h1{font-size:1.8rem}}
+</style></head> <body> <header class="site-header" data-astro-cid-3ef6ksr2> <div class="container header-inner" data-astro-cid-3ef6ksr2> <a href="/2026/" class="site-title" data-astro-cid-3ef6ksr2>Matthew Edmondson</a> <nav class="site-nav" data-astro-cid-3ef6ksr2> <a href="/2026/" class="nav-link active" data-astro-cid-3ef6ksr2> Home </a><a href="/2026/about/" class="nav-link" data-astro-cid-3ef6ksr2> About </a><a href="/2026/game-development/" class="nav-link" data-astro-cid-3ef6ksr2> Games </a><a href="/2026/software-engineering/" class="nav-link" data-astro-cid-3ef6ksr2> Software </a><a href="/2026/production/" class="nav-link" data-astro-cid-3ef6ksr2> Production </a><a href="/2026/devops/" class="nav-link" data-astro-cid-3ef6ksr2> DevOps </a><a href="/2026/3d-printing/" class="nav-link" data-astro-cid-3ef6ksr2> 3D Printing </a><a href="/2026/electronics/" class="nav-link" data-astro-cid-3ef6ksr2> Electronics </a><a href="/2026/photography/" class="nav-link" data-astro-cid-3ef6ksr2> Photography </a><a href="/2026/blog/" class="nav-link active" data-astro-cid-3ef6ksr2> Blog </a> </nav> <button class="mobile-menu-btn" aria-label="Toggle menu" data-astro-cid-3ef6ksr2> <span data-astro-cid-3ef6ksr2></span><span data-astro-cid-3ef6ksr2></span><span data-astro-cid-3ef6ksr2></span> </button> </div> </header>  <script type="module">const e=document.querySelector(".mobile-menu-btn"),t=document.querySelector(".site-nav");e?.addEventListener("click",()=>t?.classList.toggle("open"));</script> <main>  <article class="blog-post container section" data-astro-cid-4sn4zg3r> <nav class="breadcrumb" data-astro-cid-4sn4zg3r> <a href="/2026/blog/" data-astro-cid-4sn4zg3r>&larr; Blog</a> </nav> <div class="post-header" data-astro-cid-4sn4zg3r> <div class="post-meta" data-astro-cid-4sn4zg3r> <time datetime="2026-02-08" data-astro-cid-4sn4zg3r>February 8, 2026</time> <div class="post-categories" data-astro-cid-4sn4zg3r> <span class="category-tag" data-astro-cid-4sn4zg3r>Development</span><span class="category-tag" data-astro-cid-4sn4zg3r>C#</span><span class="category-tag" data-astro-cid-4sn4zg3r>Debugging</span> </div> </div> </div> <div class="post-content" data-astro-cid-4sn4zg3r> <h1 id="systematic-debugging-with-correlation-ids-in-net">Systematic Debugging with Correlation IDs in .NET</h1>
+<p>The hardest bugs are not the ones that crash your application. They are the ones that produce subtly wrong results, fail intermittently under specific conditions, or emerge only when multiple services interact under load. These bugs resist ad-hoc investigation. They demand a systematic approach.</p>
+<p>This post covers the methodology and tooling I rely on for debugging .NET applications in production: a structured process for narrowing down root causes, correlation IDs for tracing requests across service boundaries, structured logging that remains searchable at scale, and <code>Activity</code>-based distributed tracing.</p>
+<h2 id="apply-the-scientific-method">Apply the Scientific Method</h2>
+<p>Before reaching for any tool, apply a deliberate process. The most common debugging mistake is skipping straight from “it is broken” to modifying code. A structured approach prevents that:</p>
+<ol>
+<li><strong>Observe.</strong> What is the actual behavior? What was the expected behavior? When did the problem first appear?</li>
+<li><strong>Hypothesize.</strong> What could account for the difference? List at least three candidate causes.</li>
+<li><strong>Test.</strong> Design the smallest possible experiment that eliminates one hypothesis.</li>
+<li><strong>Analyze.</strong> Did the experiment confirm or reject the hypothesis?</li>
+<li><strong>Iterate.</strong> Continue narrowing until you reach the root cause.</li>
+</ol>
+<p>Forcing yourself to list multiple hypotheses at step two is the key discipline. It guards against fixating on the first plausible explanation and missing the actual cause entirely.</p>
+<h3 id="reproduce-first-investigate-second">Reproduce First, Investigate Second</h3>
+<p>A bug you cannot reproduce is a bug you cannot fix with confidence. Before spending time on investigation:</p>
+<ul>
+<li><strong>Document exact reproduction steps</strong> so others can trigger the failure independently.</li>
+<li><strong>Isolate variables.</strong> Does the problem occur in all environments? With all inputs? At all times of day?</li>
+<li><strong>Use <code>git bisect</code> for regressions.</strong> When you know the behavior was correct at some prior point, bisecting the commit history is the fastest path to the offending change.</li>
+</ul>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#8AADF4;font-style:italic">git</span><span style="color:#A6DA95"> bisect</span><span style="color:#A6DA95"> start</span></span>
+<span class="line"><span style="color:#8AADF4;font-style:italic">git</span><span style="color:#A6DA95"> bisect</span><span style="color:#A6DA95"> bad</span><span style="color:#939AB7;font-style:italic">                    # Current commit exhibits the bug</span></span>
+<span class="line"><span style="color:#8AADF4;font-style:italic">git</span><span style="color:#A6DA95"> bisect</span><span style="color:#A6DA95"> good</span><span style="color:#A6DA95"> v1.2.0</span><span style="color:#939AB7;font-style:italic">            # This release was known-good</span></span>
+<span class="line"><span style="color:#939AB7;font-style:italic"># Git checks out a midpoint -- test it and mark as good or bad</span></span>
+<span class="line"><span style="color:#939AB7;font-style:italic"># Repeat until the offending commit is isolated</span></span></code></pre>
+<h2 id="correlation-ids-tracing-requests-across-service-boundaries">Correlation IDs: Tracing Requests Across Service Boundaries</h2>
+<p>In a distributed system, a single user action may traverse five or more services. Without a shared identifier threading through all of them, correlating log entries across service boundaries becomes an exercise in archaeology.</p>
+<p>A correlation ID is a unique string, typically a GUID, that accompanies a request through every service it touches:</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="csharp"><code><span class="line"><span style="color:#C6A0F6">public</span><span style="color:#C6A0F6"> class</span><span style="color:#EED49F;font-style:italic"> CorrelationMiddleware</span></span>
+<span class="line"><span style="color:#939AB7">{</span></span>
+<span class="line"><span style="color:#C6A0F6">    private</span><span style="color:#C6A0F6"> readonly</span><span style="color:#EED49F;font-style:italic"> RequestDelegate</span><span style="color:#CAD3F5"> _next</span><span style="color:#939AB7">;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#C6A0F6">    public</span><span style="color:#8AADF4;font-style:italic"> CorrelationMiddleware</span><span style="color:#939AB7">(</span><span style="color:#EED49F;font-style:italic">RequestDelegate</span><span style="color:#CAD3F5"> next</span><span style="color:#939AB7">)</span><span style="color:#8BD5CA"> =></span><span style="color:#CAD3F5"> _next </span><span style="color:#8BD5CA">=</span><span style="color:#CAD3F5"> next</span><span style="color:#939AB7">;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#C6A0F6">    public</span><span style="color:#C6A0F6"> async</span><span style="color:#EED49F;font-style:italic"> Task</span><span style="color:#8AADF4;font-style:italic"> InvokeAsync</span><span style="color:#939AB7">(</span><span style="color:#EED49F;font-style:italic">HttpContext</span><span style="color:#CAD3F5"> context</span><span style="color:#939AB7">)</span></span>
+<span class="line"><span style="color:#939AB7">    {</span></span>
+<span class="line"><span style="color:#939AB7;font-style:italic">        // Honor the caller's correlation ID, or generate a new one</span></span>
+<span class="line"><span style="color:#C6A0F6">        var</span><span style="color:#CAD3F5"> correlationId </span><span style="color:#8BD5CA">=</span><span style="color:#CAD3F5"> context</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">Request</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">Headers</span><span style="color:#939AB7">[</span><span style="color:#A6DA95">"X-Correlation-ID"</span><span style="color:#939AB7">]</span></span>
+<span class="line"><span style="color:#8BD5CA">            .</span><span style="color:#8AADF4;font-style:italic">FirstOrDefault</span><span style="color:#939AB7">()</span><span style="color:#8BD5CA"> ??</span><span style="color:#CAD3F5"> Guid</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">NewGuid</span><span style="color:#939AB7">()</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">ToString</span><span style="color:#939AB7">();</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#939AB7;font-style:italic">        // Make it available throughout the request pipeline</span></span>
+<span class="line"><span style="color:#CAD3F5">        context</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">Items</span><span style="color:#939AB7">[</span><span style="color:#A6DA95">"CorrelationId"</span><span style="color:#939AB7">]</span><span style="color:#8BD5CA"> =</span><span style="color:#CAD3F5"> correlationId</span><span style="color:#939AB7">;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#939AB7;font-style:italic">        // Attach it to every log entry emitted during this request</span></span>
+<span class="line"><span style="color:#C6A0F6">        using</span><span style="color:#939AB7"> (</span><span style="color:#CAD3F5">LogContext</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">PushProperty</span><span style="color:#939AB7">(</span><span style="color:#A6DA95">"CorrelationId"</span><span style="color:#939AB7">,</span><span style="color:#CAD3F5"> correlationId</span><span style="color:#939AB7">))</span></span>
+<span class="line"><span style="color:#939AB7">        {</span></span>
+<span class="line"><span style="color:#939AB7;font-style:italic">            // Echo it back so the caller can reference it in their own logs</span></span>
+<span class="line"><span style="color:#CAD3F5">            context</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">Response</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">Headers</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">Append</span><span style="color:#939AB7">(</span><span style="color:#A6DA95">"X-Correlation-ID"</span><span style="color:#939AB7">,</span><span style="color:#CAD3F5"> correlationId</span><span style="color:#939AB7">);</span></span>
+<span class="line"><span style="color:#8BD5CA">            await</span><span style="color:#8AADF4;font-style:italic"> _next</span><span style="color:#939AB7">(</span><span style="color:#CAD3F5">context</span><span style="color:#939AB7">);</span></span>
+<span class="line"><span style="color:#939AB7">        }</span></span>
+<span class="line"><span style="color:#939AB7">    }</span></span>
+<span class="line"><span style="color:#939AB7">}</span></span></code></pre>
+<p>When service A calls service B, it passes the correlation ID in the request header. Service B’s middleware picks it up and attaches it to its own log context. The result is that a single query retrieves the complete request path across every service involved:</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="kusto"><code><span class="line"><span style="color:#939AB7;font-style:italic">// Application Insights (KQL)</span></span>
+<span class="line"><span style="color:#CAD3F5">traces</span></span>
+<span class="line"><span style="color:#CAD3F5">| </span><span style="color:#C6A0F6">where</span><span style="color:#CAD3F5"> timestamp > </span><span style="color:#8AADF4;font-style:italic">ago</span><span style="color:#CAD3F5">(</span><span style="color:#F5A97F">30m</span><span style="color:#CAD3F5">)</span></span>
+<span class="line"><span style="color:#CAD3F5">| </span><span style="color:#C6A0F6">where</span><span style="color:#CAD3F5"> customDimensions.CorrelationId == </span><span style="color:#A6DA95">"abc-123-def-456"</span></span>
+<span class="line"><span style="color:#CAD3F5">| </span><span style="color:#C6A0F6">order</span><span style="color:#C6A0F6"> by</span><span style="color:#CAD3F5"> timestamp </span><span style="color:#C6A0F6">asc</span></span></code></pre>
+<p>The cost of implementing this is minimal. The payoff during incident investigation is substantial.</p>
+<h2 id="structured-logging-named-properties-not-string-interpolation">Structured Logging: Named Properties, Not String Interpolation</h2>
+<p>The difference between logs you can search and logs you cannot is structure. String interpolation produces human-readable text that is effectively opaque to query engines:</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="csharp"><code><span class="line"><span style="color:#939AB7;font-style:italic">// Unstructured -- human-readable but unsearchable</span></span>
+<span class="line"><span style="color:#CAD3F5">_logger</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">LogInformation</span><span style="color:#939AB7">(</span><span style="color:#A6DA95">$"User </span><span style="color:#939AB7">{</span><span style="color:#CAD3F5">userId</span><span style="color:#939AB7">}</span><span style="color:#A6DA95"> processed </span><span style="color:#939AB7">{</span><span style="color:#CAD3F5">count</span><span style="color:#939AB7">}</span><span style="color:#A6DA95"> records in </span><span style="color:#939AB7">{</span><span style="color:#CAD3F5">elapsed</span><span style="color:#939AB7">}</span><span style="color:#A6DA95">ms"</span><span style="color:#939AB7">);</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#939AB7;font-style:italic">// Structured -- every field is independently queryable</span></span>
+<span class="line"><span style="color:#CAD3F5">_logger</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">LogInformation</span><span style="color:#939AB7">(</span></span>
+<span class="line"><span style="color:#A6DA95">    "User {UserId} processed {RecordCount} records in {ElapsedMs}ms"</span><span style="color:#939AB7">,</span></span>
+<span class="line"><span style="color:#CAD3F5">    userId</span><span style="color:#939AB7">,</span><span style="color:#CAD3F5"> count</span><span style="color:#939AB7">,</span><span style="color:#CAD3F5"> elapsed</span><span style="color:#939AB7">);</span></span></code></pre>
+<p>The structured version allows you to query for all requests by a specific user, all requests that processed more than 1,000 records, or all requests slower than 500ms, without resorting to regex pattern matching against free text.</p>
+<h3 id="log-context-not-just-events">Log Context, Not Just Events</h3>
+<p>When an exception occurs, the stack trace tells you where the failure happened. The surrounding context tells you why:</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="csharp"><code><span class="line"><span style="color:#C6A0F6">try</span></span>
+<span class="line"><span style="color:#939AB7">{</span></span>
+<span class="line"><span style="color:#8BD5CA">    await</span><span style="color:#8AADF4;font-style:italic"> ProcessDataAsync</span><span style="color:#939AB7">(</span><span style="color:#CAD3F5">data</span><span style="color:#939AB7">);</span></span>
+<span class="line"><span style="color:#939AB7">}</span></span>
+<span class="line"><span style="color:#C6A0F6">catch</span><span style="color:#939AB7"> (</span><span style="color:#EED49F;font-style:italic">Exception</span><span style="color:#CAD3F5"> ex</span><span style="color:#939AB7">)</span></span>
+<span class="line"><span style="color:#939AB7">{</span></span>
+<span class="line"><span style="color:#CAD3F5">    _logger</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">LogError</span><span style="color:#939AB7">(</span><span style="color:#CAD3F5">ex</span><span style="color:#939AB7">,</span></span>
+<span class="line"><span style="color:#A6DA95">        "Failed to process data. Context: {@Context}"</span><span style="color:#939AB7">,</span></span>
+<span class="line"><span style="color:#8BD5CA">        new</span></span>
+<span class="line"><span style="color:#939AB7">        {</span></span>
+<span class="line"><span style="color:#CAD3F5">            DataId </span><span style="color:#8BD5CA">=</span><span style="color:#CAD3F5"> data</span><span style="color:#8BD5CA">?.</span><span style="color:#CAD3F5">Id</span><span style="color:#939AB7">,</span></span>
+<span class="line"><span style="color:#CAD3F5">            DataType </span><span style="color:#8BD5CA">=</span><span style="color:#CAD3F5"> data</span><span style="color:#8BD5CA">?.</span><span style="color:#8AADF4;font-style:italic">GetType</span><span style="color:#939AB7">()</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">Name</span><span style="color:#939AB7">,</span></span>
+<span class="line"><span style="color:#CAD3F5">            RecordCount </span><span style="color:#8BD5CA">=</span><span style="color:#CAD3F5"> data</span><span style="color:#8BD5CA">?.</span><span style="color:#CAD3F5">Records</span><span style="color:#8BD5CA">?.</span><span style="color:#CAD3F5">Count</span><span style="color:#939AB7">,</span></span>
+<span class="line"><span style="color:#CAD3F5">            Timestamp </span><span style="color:#8BD5CA">=</span><span style="color:#CAD3F5"> DateTime</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">UtcNow</span></span>
+<span class="line"><span style="color:#939AB7">        });</span></span>
+<span class="line"><span style="color:#C6A0F6">    throw</span><span style="color:#939AB7">;</span></span>
+<span class="line"><span style="color:#939AB7">}</span></span></code></pre>
+<p>The <code>@</code> prefix instructs Serilog (and compatible logging frameworks) to serialize the entire object rather than simply calling <code>.ToString()</code>. This captures the full state at the point of failure, which is often the difference between a quick diagnosis and hours of guesswork.</p>
+<h2 id="activity-based-distributed-tracing">Activity-Based Distributed Tracing</h2>
+<p>.NET’s <code>System.Diagnostics.Activity</code> API provides built-in distributed tracing that integrates directly with OpenTelemetry. Each activity represents a unit of work and automatically records its parent, forming a tree of spans that visualization tools like Jaeger or Azure Monitor can render as a timeline:</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="csharp"><code><span class="line"><span style="color:#C6A0F6">private</span><span style="color:#C6A0F6"> static</span><span style="color:#C6A0F6"> readonly</span><span style="color:#EED49F;font-style:italic"> ActivitySource</span><span style="color:#CAD3F5"> _activitySource </span><span style="color:#8BD5CA">=</span><span style="color:#8BD5CA"> new</span><span style="color:#939AB7">(</span><span style="color:#A6DA95">"DataPipeline"</span><span style="color:#939AB7">);</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#C6A0F6">public</span><span style="color:#C6A0F6"> async</span><span style="color:#EED49F;font-style:italic"> Task</span><span style="color:#91D7E3">&#x3C;</span><span style="color:#EED49F;font-style:italic">ProcessingResult</span><span style="color:#91D7E3">></span><span style="color:#8AADF4;font-style:italic"> ProcessAsync</span><span style="color:#939AB7">(</span><span style="color:#EED49F;font-style:italic">DataInput</span><span style="color:#CAD3F5"> input</span><span style="color:#939AB7">)</span></span>
+<span class="line"><span style="color:#939AB7">{</span></span>
+<span class="line"><span style="color:#C6A0F6">    using</span><span style="color:#C6A0F6"> var</span><span style="color:#CAD3F5"> activity </span><span style="color:#8BD5CA">=</span><span style="color:#CAD3F5"> _activitySource</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">StartActivity</span><span style="color:#939AB7">(</span><span style="color:#A6DA95">"ProcessData"</span><span style="color:#939AB7">);</span></span>
+<span class="line"><span style="color:#CAD3F5">    activity</span><span style="color:#8BD5CA">?.</span><span style="color:#8AADF4;font-style:italic">SetTag</span><span style="color:#939AB7">(</span><span style="color:#A6DA95">"input.type"</span><span style="color:#939AB7">,</span><span style="color:#CAD3F5"> input</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">GetType</span><span style="color:#939AB7">()</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">Name</span><span style="color:#939AB7">);</span></span>
+<span class="line"><span style="color:#CAD3F5">    activity</span><span style="color:#8BD5CA">?.</span><span style="color:#8AADF4;font-style:italic">SetTag</span><span style="color:#939AB7">(</span><span style="color:#A6DA95">"input.size"</span><span style="color:#939AB7">,</span><span style="color:#CAD3F5"> input</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">Data</span><span style="color:#8BD5CA">?.</span><span style="color:#CAD3F5">Length</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">ToString</span><span style="color:#939AB7">());</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#C6A0F6">    var</span><span style="color:#CAD3F5"> stages </span><span style="color:#8BD5CA">=</span><span style="color:#8BD5CA"> new</span><span style="color:#939AB7"> (</span><span style="color:#C6A0F6">string</span><span style="color:#CAD3F5"> Name</span><span style="color:#939AB7">,</span><span style="color:#CAD3F5"> Func</span><span style="color:#8BD5CA">&#x3C;</span><span style="color:#CAD3F5">Task</span><span style="color:#8BD5CA">></span><span style="color:#CAD3F5"> Action</span><span style="color:#939AB7">)[]</span></span>
+<span class="line"><span style="color:#939AB7">    {</span></span>
+<span class="line"><span style="color:#939AB7">        (</span><span style="color:#A6DA95">"Validate"</span><span style="color:#939AB7">,</span><span style="color:#939AB7"> ()</span><span style="color:#8BD5CA"> =></span><span style="color:#8AADF4;font-style:italic"> ValidateInput</span><span style="color:#939AB7">(</span><span style="color:#CAD3F5">input</span><span style="color:#939AB7">)),</span></span>
+<span class="line"><span style="color:#939AB7">        (</span><span style="color:#A6DA95">"Transform"</span><span style="color:#939AB7">,</span><span style="color:#939AB7"> ()</span><span style="color:#8BD5CA"> =></span><span style="color:#8AADF4;font-style:italic"> TransformData</span><span style="color:#939AB7">(</span><span style="color:#CAD3F5">input</span><span style="color:#939AB7">)),</span></span>
+<span class="line"><span style="color:#939AB7">        (</span><span style="color:#A6DA95">"Persist"</span><span style="color:#939AB7">,</span><span style="color:#939AB7"> ()</span><span style="color:#8BD5CA"> =></span><span style="color:#8AADF4;font-style:italic"> PersistData</span><span style="color:#939AB7">(</span><span style="color:#CAD3F5">input</span><span style="color:#939AB7">))</span></span>
+<span class="line"><span style="color:#939AB7">    };</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#C6A0F6">    foreach</span><span style="color:#939AB7"> (</span><span style="color:#C6A0F6">var</span><span style="color:#939AB7"> (</span><span style="color:#CAD3F5">name</span><span style="color:#939AB7">,</span><span style="color:#CAD3F5"> action</span><span style="color:#939AB7">)</span><span style="color:#C6A0F6"> in</span><span style="color:#CAD3F5"> stages</span><span style="color:#939AB7">)</span></span>
+<span class="line"><span style="color:#939AB7">    {</span></span>
+<span class="line"><span style="color:#C6A0F6">        using</span><span style="color:#C6A0F6"> var</span><span style="color:#CAD3F5"> stageActivity </span><span style="color:#8BD5CA">=</span><span style="color:#CAD3F5"> _activitySource</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">StartActivity</span><span style="color:#939AB7">(</span><span style="color:#A6DA95">$"Stage.</span><span style="color:#939AB7">{</span><span style="color:#CAD3F5">name</span><span style="color:#939AB7">}</span><span style="color:#A6DA95">"</span><span style="color:#939AB7">);</span></span>
+<span class="line"><span style="color:#C6A0F6">        try</span></span>
+<span class="line"><span style="color:#939AB7">        {</span></span>
+<span class="line"><span style="color:#CAD3F5">            _logger</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">LogDebug</span><span style="color:#939AB7">(</span><span style="color:#A6DA95">"Starting stage: {Stage}"</span><span style="color:#939AB7">,</span><span style="color:#CAD3F5"> name</span><span style="color:#939AB7">);</span></span>
+<span class="line"><span style="color:#8BD5CA">            await</span><span style="color:#8AADF4;font-style:italic"> action</span><span style="color:#939AB7">();</span></span>
+<span class="line"><span style="color:#CAD3F5">            _logger</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">LogDebug</span><span style="color:#939AB7">(</span><span style="color:#A6DA95">"Completed stage: {Stage}"</span><span style="color:#939AB7">,</span><span style="color:#CAD3F5"> name</span><span style="color:#939AB7">);</span></span>
+<span class="line"><span style="color:#939AB7">        }</span></span>
+<span class="line"><span style="color:#C6A0F6">        catch</span><span style="color:#939AB7"> (</span><span style="color:#EED49F;font-style:italic">Exception</span><span style="color:#CAD3F5"> ex</span><span style="color:#939AB7">)</span></span>
+<span class="line"><span style="color:#939AB7">        {</span></span>
+<span class="line"><span style="color:#CAD3F5">            stageActivity</span><span style="color:#8BD5CA">?.</span><span style="color:#8AADF4;font-style:italic">SetStatus</span><span style="color:#939AB7">(</span><span style="color:#CAD3F5">ActivityStatusCode</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">Error</span><span style="color:#939AB7">,</span><span style="color:#CAD3F5"> ex</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">Message</span><span style="color:#939AB7">);</span></span>
+<span class="line"><span style="color:#CAD3F5">            _logger</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">LogError</span><span style="color:#939AB7">(</span><span style="color:#CAD3F5">ex</span><span style="color:#939AB7">,</span><span style="color:#A6DA95"> "Failed at stage: {Stage}"</span><span style="color:#939AB7">,</span><span style="color:#CAD3F5"> name</span><span style="color:#939AB7">);</span></span>
+<span class="line"><span style="color:#C6A0F6">            throw</span><span style="color:#939AB7">;</span></span>
+<span class="line"><span style="color:#939AB7">        }</span></span>
+<span class="line"><span style="color:#939AB7">    }</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#C6A0F6">    return</span><span style="color:#8BD5CA"> new</span><span style="color:#EED49F;font-style:italic"> ProcessingResult</span><span style="color:#939AB7"> {</span><span style="color:#CAD3F5"> Success </span><span style="color:#8BD5CA">=</span><span style="color:#F5A97F"> true</span><span style="color:#939AB7"> };</span></span>
+<span class="line"><span style="color:#939AB7">}</span></span></code></pre>
+<p>Activities propagate automatically through <code>async/await</code>, <code>HttpClient</code> calls, and message queues. Each child activity records a reference to its parent, so the complete chain of operations is reconstructable from the trace data without any manual plumbing.</p>
+<h2 id="timing-without-noise">Timing Without Noise</h2>
+<p>For performance debugging, wrap suspect operations with <code>Stopwatch</code> and log the results structurally. Placing the logging in a <code>finally</code> block ensures that timing is captured even when the operation fails, which is often precisely when you need it most:</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="csharp"><code><span class="line"><span style="color:#C6A0F6">public</span><span style="color:#C6A0F6"> class</span><span style="color:#EED49F;font-style:italic"> DiagnosticMiddleware</span></span>
+<span class="line"><span style="color:#939AB7">{</span></span>
+<span class="line"><span style="color:#C6A0F6">    public</span><span style="color:#C6A0F6"> async</span><span style="color:#EED49F;font-style:italic"> Task</span><span style="color:#8AADF4;font-style:italic"> InvokeAsync</span><span style="color:#939AB7">(</span><span style="color:#EED49F;font-style:italic">HttpContext</span><span style="color:#CAD3F5"> context</span><span style="color:#939AB7">)</span></span>
+<span class="line"><span style="color:#939AB7">    {</span></span>
+<span class="line"><span style="color:#C6A0F6">        using</span><span style="color:#C6A0F6"> var</span><span style="color:#CAD3F5"> scope </span><span style="color:#8BD5CA">=</span><span style="color:#CAD3F5"> _logger</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">BeginScope</span><span style="color:#939AB7">(</span></span>
+<span class="line"><span style="color:#A6DA95">            "Request {RequestId}"</span><span style="color:#939AB7">,</span><span style="color:#CAD3F5"> context</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">TraceIdentifier</span><span style="color:#939AB7">);</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#C6A0F6">        var</span><span style="color:#CAD3F5"> stopwatch </span><span style="color:#8BD5CA">=</span><span style="color:#CAD3F5"> Stopwatch</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">StartNew</span><span style="color:#939AB7">();</span></span>
+<span class="line"><span style="color:#C6A0F6">        try</span></span>
+<span class="line"><span style="color:#939AB7">        {</span></span>
+<span class="line"><span style="color:#8BD5CA">            await</span><span style="color:#8AADF4;font-style:italic"> _next</span><span style="color:#939AB7">(</span><span style="color:#CAD3F5">context</span><span style="color:#939AB7">);</span></span>
+<span class="line"><span style="color:#939AB7">        }</span></span>
+<span class="line"><span style="color:#C6A0F6">        finally</span></span>
+<span class="line"><span style="color:#939AB7">        {</span></span>
+<span class="line"><span style="color:#CAD3F5">            stopwatch</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">Stop</span><span style="color:#939AB7">();</span></span>
+<span class="line"><span style="color:#CAD3F5">            _logger</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">LogInformation</span><span style="color:#939AB7">(</span></span>
+<span class="line"><span style="color:#A6DA95">                "Request {Method} {Path} completed in {Duration}ms with {StatusCode}"</span><span style="color:#939AB7">,</span></span>
+<span class="line"><span style="color:#CAD3F5">                context</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">Request</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">Method</span><span style="color:#939AB7">,</span></span>
+<span class="line"><span style="color:#CAD3F5">                context</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">Request</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">Path</span><span style="color:#939AB7">,</span></span>
+<span class="line"><span style="color:#CAD3F5">                stopwatch</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">ElapsedMilliseconds</span><span style="color:#939AB7">,</span></span>
+<span class="line"><span style="color:#CAD3F5">                context</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">Response</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">StatusCode</span><span style="color:#939AB7">);</span></span>
+<span class="line"><span style="color:#939AB7">        }</span></span>
+<span class="line"><span style="color:#939AB7">    }</span></span>
+<span class="line"><span style="color:#939AB7">}</span></span></code></pre>
+<p>This middleware produces a structured log entry for every request, including its method, path, duration, and status code. Over time, these entries form a dataset you can query to identify performance trends, outliers, and regressions.</p>
+<h2 id="debugging-concurrent-operations">Debugging Concurrent Operations</h2>
+<p>Concurrency bugs require additional instrumentation because their behavior depends on timing and ordering that may not be captured by standard logging. Using <code>SemaphoreSlim</code> for controlled parallelism combined with per-item tracing gives you visibility into what each concurrent operation is doing:</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="csharp"><code><span class="line"><span style="color:#C6A0F6">public</span><span style="color:#C6A0F6"> async</span><span style="color:#EED49F;font-style:italic"> Task</span><span style="color:#8AADF4;font-style:italic"> ProcessConcurrentlyAsync</span><span style="color:#939AB7">(</span><span style="color:#EED49F;font-style:italic">IEnumerable</span><span style="color:#91D7E3">&#x3C;</span><span style="color:#EED49F;font-style:italic">DataItem</span><span style="color:#91D7E3">></span><span style="color:#CAD3F5"> items</span><span style="color:#939AB7">)</span></span>
+<span class="line"><span style="color:#939AB7">{</span></span>
+<span class="line"><span style="color:#C6A0F6">    var</span><span style="color:#CAD3F5"> semaphore </span><span style="color:#8BD5CA">=</span><span style="color:#8BD5CA"> new</span><span style="color:#EED49F;font-style:italic"> SemaphoreSlim</span><span style="color:#939AB7">(</span><span style="color:#CAD3F5">Environment</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">ProcessorCount</span><span style="color:#939AB7">);</span></span>
+<span class="line"><span style="color:#C6A0F6">    var</span><span style="color:#CAD3F5"> tasks </span><span style="color:#8BD5CA">=</span><span style="color:#CAD3F5"> items</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">Select</span><span style="color:#939AB7">(</span><span style="color:#C6A0F6">async</span><span style="color:#CAD3F5"> item </span><span style="color:#8BD5CA">=></span></span>
+<span class="line"><span style="color:#939AB7">    {</span></span>
+<span class="line"><span style="color:#8BD5CA">        await</span><span style="color:#CAD3F5"> semaphore</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">WaitAsync</span><span style="color:#939AB7">();</span></span>
+<span class="line"><span style="color:#C6A0F6">        try</span></span>
+<span class="line"><span style="color:#939AB7">        {</span></span>
+<span class="line"><span style="color:#C6A0F6">            using</span><span style="color:#C6A0F6"> var</span><span style="color:#CAD3F5"> activity </span><span style="color:#8BD5CA">=</span><span style="color:#CAD3F5"> _activitySource</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">StartActivity</span><span style="color:#939AB7">(</span><span style="color:#A6DA95">"ProcessItem"</span><span style="color:#939AB7">);</span></span>
+<span class="line"><span style="color:#CAD3F5">            activity</span><span style="color:#8BD5CA">?.</span><span style="color:#8AADF4;font-style:italic">SetTag</span><span style="color:#939AB7">(</span><span style="color:#A6DA95">"item.id"</span><span style="color:#939AB7">,</span><span style="color:#CAD3F5"> item</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">Id</span><span style="color:#939AB7">);</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#C6A0F6">            var</span><span style="color:#CAD3F5"> sw </span><span style="color:#8BD5CA">=</span><span style="color:#CAD3F5"> Stopwatch</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">StartNew</span><span style="color:#939AB7">();</span></span>
+<span class="line"><span style="color:#8BD5CA">            await</span><span style="color:#8AADF4;font-style:italic"> ProcessItemAsync</span><span style="color:#939AB7">(</span><span style="color:#CAD3F5">item</span><span style="color:#939AB7">);</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#CAD3F5">            _logger</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">LogDebug</span><span style="color:#939AB7">(</span></span>
+<span class="line"><span style="color:#A6DA95">                "Processed item {ItemId} in {Duration}ms"</span><span style="color:#939AB7">,</span></span>
+<span class="line"><span style="color:#CAD3F5">                item</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">Id</span><span style="color:#939AB7">,</span><span style="color:#CAD3F5"> sw</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">ElapsedMilliseconds</span><span style="color:#939AB7">);</span></span>
+<span class="line"><span style="color:#939AB7">        }</span></span>
+<span class="line"><span style="color:#C6A0F6">        finally</span></span>
+<span class="line"><span style="color:#939AB7">        {</span></span>
+<span class="line"><span style="color:#CAD3F5">            semaphore</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">Release</span><span style="color:#939AB7">();</span></span>
+<span class="line"><span style="color:#939AB7">        }</span></span>
+<span class="line"><span style="color:#939AB7">    });</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8BD5CA">    await</span><span style="color:#CAD3F5"> Task</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">WhenAll</span><span style="color:#939AB7">(</span><span style="color:#CAD3F5">tasks</span><span style="color:#939AB7">);</span></span>
+<span class="line"><span style="color:#939AB7">}</span></span></code></pre>
+<p>Bounding parallelism to <code>Environment.ProcessorCount</code> prevents thread pool starvation. The per-item <code>Activity</code> creates individual spans that you can correlate with any downstream service calls each item triggers, making it possible to trace a single item’s journey through the entire system.</p>
+<h2 id="querying-your-instrumentation">Querying Your Instrumentation</h2>
+<p>Structured logging and distributed tracing are only valuable if you can query the data they produce. Here are the query patterns I use most frequently.</p>
+<h3 id="find-all-errors-in-the-last-hour">Find all errors in the last hour</h3>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="json"><code><span class="line"><span style="color:#939AB7">{</span></span>
+<span class="line"><span style="color:#939AB7">    "</span><span style="color:#8AADF4">query</span><span style="color:#939AB7">"</span><span style="color:#939AB7">:</span><span style="color:#939AB7"> {</span></span>
+<span class="line"><span style="color:#939AB7">        "</span><span style="color:#8AADF4">bool</span><span style="color:#939AB7">"</span><span style="color:#939AB7">:</span><span style="color:#939AB7"> {</span></span>
+<span class="line"><span style="color:#939AB7">            "</span><span style="color:#8AADF4">must</span><span style="color:#939AB7">"</span><span style="color:#939AB7">:</span><span style="color:#939AB7"> [</span></span>
+<span class="line"><span style="color:#939AB7">                {</span><span style="color:#939AB7"> "</span><span style="color:#8AADF4">term</span><span style="color:#939AB7">"</span><span style="color:#939AB7">:</span><span style="color:#939AB7"> {</span><span style="color:#939AB7"> "</span><span style="color:#8AADF4">level</span><span style="color:#939AB7">"</span><span style="color:#939AB7">:</span><span style="color:#A6DA95"> "ERROR"</span><span style="color:#939AB7"> }</span><span style="color:#939AB7"> },</span></span>
+<span class="line"><span style="color:#939AB7">                {</span><span style="color:#939AB7"> "</span><span style="color:#8AADF4">range</span><span style="color:#939AB7">"</span><span style="color:#939AB7">:</span><span style="color:#939AB7"> {</span><span style="color:#939AB7"> "</span><span style="color:#8AADF4">@timestamp</span><span style="color:#939AB7">"</span><span style="color:#939AB7">:</span><span style="color:#939AB7"> {</span><span style="color:#939AB7"> "</span><span style="color:#8AADF4">gte</span><span style="color:#939AB7">"</span><span style="color:#939AB7">:</span><span style="color:#A6DA95"> "now-1h"</span><span style="color:#939AB7"> }</span><span style="color:#939AB7"> }</span><span style="color:#939AB7"> }</span></span>
+<span class="line"><span style="color:#939AB7">            ]</span></span>
+<span class="line"><span style="color:#939AB7">        }</span></span>
+<span class="line"><span style="color:#939AB7">    }</span></span>
+<span class="line"><span style="color:#939AB7">}</span></span></code></pre>
+<h3 id="trace-a-single-request-across-services">Trace a single request across services</h3>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="kusto"><code><span class="line"><span style="color:#CAD3F5">traces</span></span>
+<span class="line"><span style="color:#CAD3F5">| </span><span style="color:#C6A0F6">where</span><span style="color:#CAD3F5"> customDimensions.CorrelationId == </span><span style="color:#A6DA95">"abc-123"</span></span>
+<span class="line"><span style="color:#CAD3F5">| </span><span style="color:#C6A0F6">project</span><span style="color:#CAD3F5"> timestamp, message, customDimensions.ServiceName</span></span>
+<span class="line"><span style="color:#CAD3F5">| </span><span style="color:#C6A0F6">order</span><span style="color:#C6A0F6"> by</span><span style="color:#CAD3F5"> timestamp </span><span style="color:#C6A0F6">asc</span></span></code></pre>
+<h3 id="identify-slow-operations-over-time">Identify slow operations over time</h3>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="kusto"><code><span class="line"><span style="color:#CAD3F5">traces</span></span>
+<span class="line"><span style="color:#CAD3F5">| </span><span style="color:#C6A0F6">where</span><span style="color:#CAD3F5"> customDimensions.ElapsedMs > </span><span style="color:#F5A97F">500</span></span>
+<span class="line"><span style="color:#CAD3F5">| </span><span style="color:#C6A0F6">summarize</span><span style="color:#8AADF4;font-style:italic"> count()</span><span style="color:#C6A0F6"> by</span><span style="color:#8AADF4;font-style:italic"> bin</span><span style="color:#CAD3F5">(timestamp, </span><span style="color:#F5A97F">5m</span><span style="color:#CAD3F5">), customDimensions.Stage</span></span>
+<span class="line"><span style="color:#CAD3F5">| </span><span style="color:#C6A0F6">render</span><span style="color:#8AADF4;font-style:italic"> timechart</span></span></code></pre>
+<p>These queries become second nature during incident response, and having them documented in a runbook saves valuable time when every minute matters.</p>
+<h2 id="the-debugging-toolkit-at-a-glance">The Debugging Toolkit at a Glance</h2>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Tool</th><th>Purpose</th></tr></thead><tbody><tr><td>Correlation IDs</td><td>Trace requests across service boundaries</td></tr><tr><td>Structured logging</td><td>Produce searchable, queryable log entries</td></tr><tr><td><code>System.Diagnostics.Activity</code></td><td>Distributed tracing with OpenTelemetry integration</td></tr><tr><td><code>Stopwatch</code></td><td>Precise performance measurement</td></tr><tr><td><code>git bisect</code></td><td>Isolate the commit that introduced a regression</td></tr><tr><td>Application Insights / Jaeger</td><td>Visualize distributed traces</td></tr><tr><td>PerfView / dotTrace</td><td>CPU and memory profiling</td></tr></tbody></table>
+<p>If you implement only two things from this post, make them correlation IDs and structured logging. They cost almost nothing to add, they require no changes to your application’s business logic, and they make every future debugging session materially faster.</p>
+<h2 id="references">References</h2>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/dotnet/api/system.diagnostics.activity">System.Diagnostics.Activity</a></li>
+<li><a href="https://opentelemetry.io/docs/languages/dotnet/">OpenTelemetry .NET</a></li>
+<li><a href="https://serilog.net/">Serilog Structured Logging</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-monitor/app/app-insights-overview">Application Insights</a></li>
+<li><a href="https://git-scm.com/docs/git-bisect">git bisect</a></li>
+</ul> </div> </article>  </main> <footer class="site-footer" data-astro-cid-sz7xmlte> <div class="container footer-inner" data-astro-cid-sz7xmlte> <div class="footer-links" data-astro-cid-sz7xmlte> <a href="mailto:matthew.edmondson@gmail.com" data-astro-cid-sz7xmlte>Email</a> <a href="https://www.linkedin.com/in/medmondson-aus/" target="_blank" rel="noopener" data-astro-cid-sz7xmlte>LinkedIn</a> <a href="https://github.com/matt-edmondson" target="_blank" rel="noopener" data-astro-cid-sz7xmlte>GitHub</a> <a href="https://github.com/ktsu-dev" target="_blank" rel="noopener" data-astro-cid-sz7xmlte>ktsu.dev</a> </div> <p class="footer-copy" data-astro-cid-sz7xmlte>&copy; 2026 Matthew Edmondson</p> </div> </footer>  </body></html> 

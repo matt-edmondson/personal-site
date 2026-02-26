@@ -1,0 +1,89 @@
+<!DOCTYPE html><html lang="en"> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="description" content="How a 20-person game studio eliminated merge debt by automating forward-merges from main to every feature branch, with Azure DevOps pipelines and Slack-based conflict notifications."><title>Automated Forward-Merge: A Game Studio&#39;s Git Strategy | Matthew Edmondson</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"><link rel="stylesheet" href="/2026/_astro/_slug_.Ccu8Iide.css">
+<style>.breadcrumb[data-astro-cid-4sn4zg3r]{margin-bottom:2rem}.breadcrumb[data-astro-cid-4sn4zg3r] a[data-astro-cid-4sn4zg3r]{color:var(--ctp-overlay1);font-size:.9rem}.breadcrumb[data-astro-cid-4sn4zg3r] a[data-astro-cid-4sn4zg3r]:hover{color:var(--ctp-sapphire)}.post-header[data-astro-cid-4sn4zg3r]{margin-bottom:2rem}.post-meta[data-astro-cid-4sn4zg3r]{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}.post-meta[data-astro-cid-4sn4zg3r] time[data-astro-cid-4sn4zg3r]{font-size:.85rem;color:var(--ctp-overlay1);font-family:JetBrains Mono,monospace}.post-categories[data-astro-cid-4sn4zg3r]{display:flex;gap:.4rem;flex-wrap:wrap}.category-tag[data-astro-cid-4sn4zg3r]{font-size:.75rem;color:var(--ctp-rosewater);background-color:var(--ctp-surface0);padding:.15rem .6rem;border-radius:4px}.post-content[data-astro-cid-4sn4zg3r]{max-width:900px}.post-content[data-astro-cid-4sn4zg3r] h1{font-size:2.5rem;margin-bottom:.3em}.post-content[data-astro-cid-4sn4zg3r] h2{margin-top:2rem}.post-content[data-astro-cid-4sn4zg3r] h3{margin-top:1.5rem}.post-content[data-astro-cid-4sn4zg3r] figure{margin:1.5rem 0;border:1px solid var(--ctp-surface0);border-radius:8px;overflow:hidden}.post-content[data-astro-cid-4sn4zg3r] figure img{border-radius:0;border:none;margin:0}.post-content[data-astro-cid-4sn4zg3r] figure figcaption{padding:.5rem .75rem;background-color:var(--ctp-mantle);border-top:1px solid var(--ctp-surface0)}.post-content[data-astro-cid-4sn4zg3r] img:not(figure img){margin:1.5rem 0;border:1px solid var(--ctp-surface0)}.post-content[data-astro-cid-4sn4zg3r] hr{margin:2.5rem 0}@media(max-width:768px){.post-content[data-astro-cid-4sn4zg3r] h1{font-size:1.8rem}}
+</style></head> <body> <header class="site-header" data-astro-cid-3ef6ksr2> <div class="container header-inner" data-astro-cid-3ef6ksr2> <a href="/2026/" class="site-title" data-astro-cid-3ef6ksr2>Matthew Edmondson</a> <nav class="site-nav" data-astro-cid-3ef6ksr2> <a href="/2026/" class="nav-link active" data-astro-cid-3ef6ksr2> Home </a><a href="/2026/about/" class="nav-link" data-astro-cid-3ef6ksr2> About </a><a href="/2026/game-development/" class="nav-link" data-astro-cid-3ef6ksr2> Games </a><a href="/2026/software-engineering/" class="nav-link" data-astro-cid-3ef6ksr2> Software </a><a href="/2026/production/" class="nav-link" data-astro-cid-3ef6ksr2> Production </a><a href="/2026/devops/" class="nav-link" data-astro-cid-3ef6ksr2> DevOps </a><a href="/2026/3d-printing/" class="nav-link" data-astro-cid-3ef6ksr2> 3D Printing </a><a href="/2026/electronics/" class="nav-link" data-astro-cid-3ef6ksr2> Electronics </a><a href="/2026/photography/" class="nav-link" data-astro-cid-3ef6ksr2> Photography </a><a href="/2026/blog/" class="nav-link active" data-astro-cid-3ef6ksr2> Blog </a> </nav> <button class="mobile-menu-btn" aria-label="Toggle menu" data-astro-cid-3ef6ksr2> <span data-astro-cid-3ef6ksr2></span><span data-astro-cid-3ef6ksr2></span><span data-astro-cid-3ef6ksr2></span> </button> </div> </header>  <script type="module">const e=document.querySelector(".mobile-menu-btn"),t=document.querySelector(".site-nav");e?.addEventListener("click",()=>t?.classList.toggle("open"));</script> <main>  <article class="blog-post container section" data-astro-cid-4sn4zg3r> <nav class="breadcrumb" data-astro-cid-4sn4zg3r> <a href="/2026/blog/" data-astro-cid-4sn4zg3r>&larr; Blog</a> </nav> <div class="post-header" data-astro-cid-4sn4zg3r> <div class="post-meta" data-astro-cid-4sn4zg3r> <time datetime="2026-02-08" data-astro-cid-4sn4zg3r>February 8, 2026</time> <div class="post-categories" data-astro-cid-4sn4zg3r> <span class="category-tag" data-astro-cid-4sn4zg3r>Development</span><span class="category-tag" data-astro-cid-4sn4zg3r>Game Development</span><span class="category-tag" data-astro-cid-4sn4zg3r>DevOps</span> </div> </div> </div> <div class="post-content" data-astro-cid-4sn4zg3r> <h1 id="automated-forward-merge-a-game-studios-git-strategy">Automated Forward-Merge: A Game Studio’s Git Strategy</h1>
+<p>Merge debt is one of the quietest threats to game development velocity. When feature branches diverge from main for weeks at a time, they accumulate conflicts that demand hours, sometimes days, to untangle at integration time. The longer a team defers that reckoning, the more painful it becomes.</p>
+<p>This post documents how a 20-person game studio working with Unreal Engine eliminated merge debt entirely by automating forward-merges from main into every active feature branch, with immediate Slack notifications whenever conflicts arise.</p>
+<h2 id="the-problem-week-long-merge-sessions">The Problem: Week-Long Merge Sessions</h2>
+<p>Before we introduced automation, the team followed a conventional Git workflow: feature branches, code review, merge to main. The workflow itself was sound. The problem was <em>when</em> we discovered conflicts.</p>
+<p>A typical scenario looked like this:</p>
+<ol>
+<li>An artist creates a branch and spends two weeks refining character assets.</li>
+<li>A programmer creates a separate branch and refactors the animation system.</li>
+<li>Both attempt to merge back to main on the same day.</li>
+<li>The second merge uncovers two weeks of interleaved, conflicting changes.</li>
+<li>Resolution consumes a full day because the changes are deeply intertwined.</li>
+</ol>
+<p>The core insight was straightforward: <strong>conflict detection should happen continuously, not at merge time</strong>. A conflict discovered the same day it is introduced is typically a five-minute fix. That same conflict, left to fester for two weeks, becomes a full-day archaeological excavation.</p>
+<h2 id="the-solution-forward-merge-on-every-push">The Solution: Forward-Merge on Every Push</h2>
+<p>We built an Azure DevOps pipeline that triggers on every push to main. It automatically merges main into <em>every</em> active feature branch. When a merge succeeds cleanly, the pipeline pushes the result. When it fails due to a conflict, it posts a notification to Slack identifying the exact files involved and the developers responsible.</p>
+<h3 id="why-this-works">Why This Works</h3>
+<p>The pipeline’s effectiveness rests on three properties:</p>
+<ol>
+<li><strong>Immediacy.</strong> Conflicts surface within minutes of the push that introduces them, not days or weeks later.</li>
+<li><strong>Accountability.</strong> The Slack notification tags the specific developers who own the conflicting files, determined by <code>git log</code> authorship. There is no ambiguity about who needs to act.</li>
+<li><strong>Low friction.</strong> Clean merges happen automatically and silently. Developers are only pulled in when there is an actual conflict that requires human judgment.</li>
+</ol>
+<h2 id="the-one-file-per-actor-strategy">The “One File Per Actor” Strategy</h2>
+<p>Alongside the pipeline, the team restructured the Unreal project itself to minimize the <em>likelihood</em> of conflicts in the first place. In Unreal Engine, Blueprint files are binary and cannot be text-merged. Two people editing the same Blueprint simultaneously guarantees a conflict that no tooling can auto-resolve.</p>
+<p>The solution was to decompose Blueprints into the smallest practical units:</p>
+<ul>
+<li>Each actor gets its own Blueprint file.</li>
+<li>Shared logic lives in parent classes that change infrequently.</li>
+<li>Level layout uses separate sub-levels per area.</li>
+<li>Data tables are split by category rather than consolidated into a single monolithic table.</li>
+</ul>
+<p>This “one file per actor” discipline means that locking a single file blocks only one narrow piece of content, not an entire system.</p>
+<h3 id="the-locking-protocol">The Locking Protocol</h3>
+<p>For files that fundamentally cannot be merged (Blueprints, textures, audio) the team uses Git LFS file locking with a lightweight notification workflow:</p>
+<ol>
+<li>Before starting work, the developer checks existing locks: <code>git lfs locks</code></li>
+<li>The developer locks the target file: <code>git lfs lock Content/Characters/Hero.uasset</code></li>
+<li>Edits proceed normally in Unreal Engine.</li>
+<li>On completion, the developer commits, pushes, and releases the lock: <code>git lfs unlock Content/Characters/Hero.uasset</code></li>
+<li>A post-push hook posts a notification to the team’s Slack channel so others know the file is available again.</li>
+</ol>
+<p>The lock check is also automated. A post-checkout hook warns developers if any files in their working directory are currently locked by someone else, giving them an early signal before they invest time in changes they may not be able to push.</p>
+<h2 id="results-and-trade-offs">Results and Trade-offs</h2>
+<p>After six months of running the automated forward-merge pipeline, the results were clear, though not without caveats.</p>
+<p><strong>What improved:</strong></p>
+<ul>
+<li>Surprise conflicts at PR merge time dropped to zero.</li>
+<li>Average conflict resolution time fell from hours to minutes.</li>
+<li>Branch lifespan was no longer correlated with merge pain. Long-lived branches stayed manageable.</li>
+<li>New team members gained immediate visibility into how their changes interacted with the rest of the codebase.</li>
+</ul>
+<p><strong>What remained challenging:</strong></p>
+<ul>
+<li>The LFS locking plugin introduced performance issues when tracking thousands of locked files simultaneously.</li>
+<li>Artists still needed to coordinate on shared assets through direct communication. Automation could not replace that entirely.</li>
+<li>The pipeline occasionally produced merge commits that cluttered branch history, requiring periodic housekeeping.</li>
+</ul>
+<p><strong>The fundamental trade-off</strong> was choosing <em>continuous small pain</em>, resolving conflicts as they appear each day, over <em>deferred large pain</em>, confronting them all at once during integration. For a game studio where binary assets make retroactive conflict resolution especially expensive, this was unambiguously the right call.</p>
+<h2 id="when-this-pattern-applies">When This Pattern Applies</h2>
+<p>Automated forward-merging is most valuable when:</p>
+<ul>
+<li><strong>Branches are long-lived</strong>, lasting more than a few days.</li>
+<li><strong>Binary files prevent text merging</strong>: game assets, images, design files, and similar content.</li>
+<li><strong>The team is large enough</strong> that multiple people regularly modify overlapping areas of the project.</li>
+<li><strong>CI infrastructure is available</strong>: Azure DevOps, GitHub Actions, Jenkins, or similar systems that can trigger on push events.</li>
+</ul>
+<p>It is likely overkill for:</p>
+<ul>
+<li>Small teams of two or three people who can coordinate verbally.</li>
+<li>Short-lived branches that merge within a day.</li>
+<li>Codebases that are purely text-based, where Git’s built-in merge capabilities handle most conflicts automatically.</li>
+</ul>
+<h2 id="implementing-it-yourself">Implementing It Yourself</h2>
+<p>If you want to adopt this pattern, I would suggest the following approach:</p>
+<ol>
+<li><strong>Start with notification only.</strong> Do not auto-push merge results at first. Let developers see conflicts and merge manually for the first month so the team builds trust in the system.</li>
+<li><strong>Exclude release branches.</strong> Only forward-merge into active feature branches, not stabilization or release branches where uncontrolled changes would be disruptive.</li>
+<li><strong>Set up the Slack integration early.</strong> The notification system is the most valuable component of this entire approach. Without it, auto-merging merely creates work that nobody notices until it is too late.</li>
+<li><strong>Restructure your assets first.</strong> If you are working in Unreal or Unity, the “one file per actor” decomposition reduces conflict frequency more effectively than any amount of automation.</li>
+</ol>
+<h2 id="references">References</h2>
+<ul>
+<li><a href="https://git-lfs.com/">Git LFS Locking</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/devops/pipelines/">Azure DevOps Pipelines</a></li>
+<li><a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/using-perforce-as-source-control-for-unreal-engine">Unreal Engine Source Control</a></li>
+</ul> </div> </article>  </main> <footer class="site-footer" data-astro-cid-sz7xmlte> <div class="container footer-inner" data-astro-cid-sz7xmlte> <div class="footer-links" data-astro-cid-sz7xmlte> <a href="mailto:matthew.edmondson@gmail.com" data-astro-cid-sz7xmlte>Email</a> <a href="https://www.linkedin.com/in/medmondson-aus/" target="_blank" rel="noopener" data-astro-cid-sz7xmlte>LinkedIn</a> <a href="https://github.com/matt-edmondson" target="_blank" rel="noopener" data-astro-cid-sz7xmlte>GitHub</a> <a href="https://github.com/ktsu-dev" target="_blank" rel="noopener" data-astro-cid-sz7xmlte>ktsu.dev</a> </div> <p class="footer-copy" data-astro-cid-sz7xmlte>&copy; 2026 Matthew Edmondson</p> </div> </footer>  </body></html> 

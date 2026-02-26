@@ -1,0 +1,115 @@
+<!DOCTYPE html><html lang="en"> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="description" content="A proposal for eliminating file locking in game development through asset decomposition, semantic binary diffing, and automated merge resolution, and the trade-offs involved."><title>Beyond File Locks: Rethinking Binary Asset Collaboration | Matthew Edmondson</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"><link rel="stylesheet" href="/2026/_astro/_slug_.Ccu8Iide.css">
+<style>.breadcrumb[data-astro-cid-4sn4zg3r]{margin-bottom:2rem}.breadcrumb[data-astro-cid-4sn4zg3r] a[data-astro-cid-4sn4zg3r]{color:var(--ctp-overlay1);font-size:.9rem}.breadcrumb[data-astro-cid-4sn4zg3r] a[data-astro-cid-4sn4zg3r]:hover{color:var(--ctp-sapphire)}.post-header[data-astro-cid-4sn4zg3r]{margin-bottom:2rem}.post-meta[data-astro-cid-4sn4zg3r]{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}.post-meta[data-astro-cid-4sn4zg3r] time[data-astro-cid-4sn4zg3r]{font-size:.85rem;color:var(--ctp-overlay1);font-family:JetBrains Mono,monospace}.post-categories[data-astro-cid-4sn4zg3r]{display:flex;gap:.4rem;flex-wrap:wrap}.category-tag[data-astro-cid-4sn4zg3r]{font-size:.75rem;color:var(--ctp-rosewater);background-color:var(--ctp-surface0);padding:.15rem .6rem;border-radius:4px}.post-content[data-astro-cid-4sn4zg3r]{max-width:900px}.post-content[data-astro-cid-4sn4zg3r] h1{font-size:2.5rem;margin-bottom:.3em}.post-content[data-astro-cid-4sn4zg3r] h2{margin-top:2rem}.post-content[data-astro-cid-4sn4zg3r] h3{margin-top:1.5rem}.post-content[data-astro-cid-4sn4zg3r] figure{margin:1.5rem 0;border:1px solid var(--ctp-surface0);border-radius:8px;overflow:hidden}.post-content[data-astro-cid-4sn4zg3r] figure img{border-radius:0;border:none;margin:0}.post-content[data-astro-cid-4sn4zg3r] figure figcaption{padding:.5rem .75rem;background-color:var(--ctp-mantle);border-top:1px solid var(--ctp-surface0)}.post-content[data-astro-cid-4sn4zg3r] img:not(figure img){margin:1.5rem 0;border:1px solid var(--ctp-surface0)}.post-content[data-astro-cid-4sn4zg3r] hr{margin:2.5rem 0}@media(max-width:768px){.post-content[data-astro-cid-4sn4zg3r] h1{font-size:1.8rem}}
+</style></head> <body> <header class="site-header" data-astro-cid-3ef6ksr2> <div class="container header-inner" data-astro-cid-3ef6ksr2> <a href="/2026/" class="site-title" data-astro-cid-3ef6ksr2>Matthew Edmondson</a> <nav class="site-nav" data-astro-cid-3ef6ksr2> <a href="/2026/" class="nav-link active" data-astro-cid-3ef6ksr2> Home </a><a href="/2026/about/" class="nav-link" data-astro-cid-3ef6ksr2> About </a><a href="/2026/game-development/" class="nav-link" data-astro-cid-3ef6ksr2> Games </a><a href="/2026/software-engineering/" class="nav-link" data-astro-cid-3ef6ksr2> Software </a><a href="/2026/production/" class="nav-link" data-astro-cid-3ef6ksr2> Production </a><a href="/2026/devops/" class="nav-link" data-astro-cid-3ef6ksr2> DevOps </a><a href="/2026/3d-printing/" class="nav-link" data-astro-cid-3ef6ksr2> 3D Printing </a><a href="/2026/electronics/" class="nav-link" data-astro-cid-3ef6ksr2> Electronics </a><a href="/2026/photography/" class="nav-link" data-astro-cid-3ef6ksr2> Photography </a><a href="/2026/blog/" class="nav-link active" data-astro-cid-3ef6ksr2> Blog </a> </nav> <button class="mobile-menu-btn" aria-label="Toggle menu" data-astro-cid-3ef6ksr2> <span data-astro-cid-3ef6ksr2></span><span data-astro-cid-3ef6ksr2></span><span data-astro-cid-3ef6ksr2></span> </button> </div> </header>  <script type="module">const e=document.querySelector(".mobile-menu-btn"),t=document.querySelector(".site-nav");e?.addEventListener("click",()=>t?.classList.toggle("open"));</script> <main>  <article class="blog-post container section" data-astro-cid-4sn4zg3r> <nav class="breadcrumb" data-astro-cid-4sn4zg3r> <a href="/2026/blog/" data-astro-cid-4sn4zg3r>&larr; Blog</a> </nav> <div class="post-header" data-astro-cid-4sn4zg3r> <div class="post-meta" data-astro-cid-4sn4zg3r> <time datetime="2026-02-08" data-astro-cid-4sn4zg3r>February 8, 2026</time> <div class="post-categories" data-astro-cid-4sn4zg3r> <span class="category-tag" data-astro-cid-4sn4zg3r>Development</span><span class="category-tag" data-astro-cid-4sn4zg3r>Game Development</span><span class="category-tag" data-astro-cid-4sn4zg3r>Architecture</span> </div> </div> </div> <div class="post-content" data-astro-cid-4sn4zg3r> <h1 id="beyond-file-locks-rethinking-binary-asset-collaboration">Beyond File Locks: Rethinking Binary Asset Collaboration</h1>
+<p>File locking is the accepted solution for binary assets in game development. You lock a Blueprint, edit it, commit, and unlock. It works, but it serializes work. Two artists who need the same material cannot work in parallel. A locked file that someone forgot to release blocks an entire team. This raises a question worth examining seriously: can we do better?</p>
+<p>This post explores an alternative approach that combines asset decomposition with semantic binary diffing, an approach that could reduce the need for locking by 90% or more. I want to be clear that this is a proposal, not a battle-tested solution, and I will be upfront about the trade-offs and open questions.</p>
+<h2 id="why-locking-exists">Why Locking Exists</h2>
+<p>Binary files (<code>.uasset</code>, <code>.umap</code>, textures, audio clips) cannot be text-merged. Git treats them as opaque blobs. When two developers change the same binary file on different branches, there is no automated way to reconcile the differences. One person’s work gets overwritten entirely.</p>
+<p>Locking prevents this by making concurrent edits impossible. It is the nuclear option: guaranteed correctness at the cost of parallelism.</p>
+<p>The costs, however, are real and measurable:</p>
+<ul>
+<li><strong>Waiting.</strong> Developer B cannot touch a file while Developer A has it locked, even if they intend to modify entirely unrelated portions of it.</li>
+<li><strong>Forgotten locks.</strong> A developer leaves for vacation with files still locked, and no one can proceed.</li>
+<li><strong>Lock granularity.</strong> Locking a Blueprint locks <em>everything inside it</em>, even when two people would be editing completely unrelated subsystems.</li>
+<li><strong>Performance degradation.</strong> At the scale of thousands of locked files, Git LFS lock tracking itself becomes noticeably slow.</li>
+</ul>
+<h2 id="the-alternative-decompose-diff-merge">The Alternative: Decompose, Diff, Merge</h2>
+<p>The proposal consists of three complementary strategies.</p>
+<h3 id="1-asset-decomposition">1. Asset Decomposition</h3>
+<p>Rather than maintaining one monolithic Blueprint per system, the idea is to break assets into the smallest meaningful components.</p>
+<p><strong>Before:</strong></p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>Content/</span></span>
+<span class="line"><span>  Characters/</span></span>
+<span class="line"><span>    Hero.uasset          (5 MB — movement, combat, animation, UI, audio)</span></span></code></pre>
+<p><strong>After:</strong></p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>Content/</span></span>
+<span class="line"><span>  Characters/</span></span>
+<span class="line"><span>    Hero/</span></span>
+<span class="line"><span>      Hero_Base.uasset         (core actor, references the others)</span></span>
+<span class="line"><span>      Hero_Movement.uasset     (movement component)</span></span>
+<span class="line"><span>      Hero_Combat.uasset       (combat logic)</span></span>
+<span class="line"><span>      Hero_Animation.uasset    (animation Blueprint)</span></span>
+<span class="line"><span>      Hero_UI.uasset           (HUD elements)</span></span>
+<span class="line"><span>      Hero_Audio.uasset        (sound cues)</span></span></code></pre>
+<p>With this structure, two developers can work on <code>Hero_Combat.uasset</code> and <code>Hero_Animation.uasset</code> simultaneously without any locking, because they are operating on entirely separate files.</p>
+<p>This is not merely theoretical. Unreal Engine already provides the architectural building blocks to support this pattern:</p>
+<ul>
+<li><strong>Blueprint Interfaces</strong> for decoupling components from one another.</li>
+<li><strong>Actor Components</strong> for encapsulating modular functionality.</li>
+<li><strong>Data Assets</strong> for separating configuration data from behavioral logic.</li>
+<li><strong>Sub-levels</strong> for partitioning world content across multiple files.</li>
+</ul>
+<p>The discipline required is decomposing assets <em>before</em> they grow into monoliths, not attempting to untangle them after the fact.</p>
+<h3 id="2-semantic-binary-diffing">2. Semantic Binary Diffing</h3>
+<p>For the remaining cases where two people do edit the same file, a semantic diff tool could determine whether the changes actually conflict:</p>
+<p><strong>True conflict</strong> (requires manual resolution):</p>
+<ul>
+<li>Both developers modified the same node in a Blueprint graph.</li>
+<li>Both altered the same material parameter.</li>
+</ul>
+<p><strong>False conflict</strong> (auto-resolvable):</p>
+<ul>
+<li>Developer A added a new node while Developer B modified an existing, unrelated node.</li>
+<li>Developer A changed a texture reference while Developer B changed a mesh reference.</li>
+</ul>
+<p>A tool that understands the internal structure of <code>.uasset</code> files could distinguish between these cases reliably. Epic’s own Blueprint diff tool (<code>BPDiff</code>) already performs this kind of structural analysis for visualization purposes. The challenge lies in extending that capability to support automated merging.</p>
+<h3 id="the-technical-components">The Technical Components</h3>
+<p>A complete implementation would require four major pieces:</p>
+<ol>
+<li><strong>Asset Decomposition Service.</strong> Analyzes monolithic assets, extracts individual components, and maintains the reference graph between them.</li>
+<li><strong>Binary Differencing Engine.</strong> Parses the UAsset format, detects property-level changes, and understands Blueprint graph structure well enough to identify which changes are independent.</li>
+<li><strong>Merge Resolution System.</strong> Applies rule-based automatic merging for non-conflicting changes and flags true conflicts for human resolution.</li>
+<li><strong>Workflow Integration.</strong> Git hooks that enforce decomposition checks, plus editor plugins that guide developers toward the component-based structure.</li>
+</ol>
+<h3 id="implementation-phases">Implementation Phases</h3>
+<p><strong>Phase 1, Foundation (1-2 months).</strong> Prototype asset decomposition for the most common asset types. Build basic binary diffing capable of identifying changed properties within a UAsset.</p>
+<p><strong>Phase 2, Core Systems (2-3 months).</strong> Extend the differencing engine to cover all major asset types. Implement automated merging for the straightforward cases: non-overlapping changes to independent properties.</p>
+<p><strong>Phase 3, Integration (2-3 months).</strong> Hook into Git workflows. Build the Unreal Editor plugin. Migrate existing assets to the decomposed structure.</p>
+<h2 id="expected-outcomes">Expected Outcomes</h2>
+<p>If the approach performs as designed, the projected improvements are significant:</p>
+<ul>
+<li><strong>90-95% reduction in locked files</strong>, because most files become small enough that concurrent edits are rare by default.</li>
+<li><strong>80% reduction in merge conflicts</strong>, because semantic diffing resolves false conflicts automatically.</li>
+<li><strong>70% decrease in developer waiting time</strong>, because parallel work on related content becomes the norm rather than the exception.</li>
+<li><strong>50% improvement in parallel development capacity</strong>, because the team accomplishes more work simultaneously.</li>
+</ul>
+<h2 id="the-trade-offs">The Trade-offs</h2>
+<p>This proposal carries significant costs and risks that deserve candid assessment.</p>
+<h3 id="complexity">Complexity</h3>
+<p>A decomposed asset structure is inherently harder to navigate. Instead of opening a single <code>Hero.uasset</code>, a developer must manage six files and understand their relationships. Tooling can mitigate this (an editor extension that opens all related components as a logical unit), but that tooling is itself additional infrastructure to build and maintain.</p>
+<h3 id="binary-format-dependency">Binary Format Dependency</h3>
+<p>Semantic diffing requires deep knowledge of the <code>.uasset</code> format. Epic does not guarantee format stability across engine versions. A major format change in a new engine release could break the differencing engine and demand substantial rework.</p>
+<h3 id="merge-correctness">Merge Correctness</h3>
+<p>Automated binary merging is inherently riskier than text merging. Text-based merge algorithms have decades of battle-testing behind them. Binary merge is comparatively novel. A merge that produces a structurally valid but semantically broken Blueprint is arguably worse than an outright merge conflict, because conflicts are at least visible. A silently corrupted asset might not surface until much later.</p>
+<h3 id="migration-cost">Migration Cost</h3>
+<p>Converting an existing project’s monolithic assets to a decomposed structure is a significant undertaking. Every Blueprint, every material, every data table needs to be analyzed and potentially restructured. For a project already in production, this kind of migration may simply not be feasible.</p>
+<h2 id="when-this-makes-sense">When This Makes Sense</h2>
+<p><strong>Good fit:</strong></p>
+<ul>
+<li>New projects that can adopt the decomposed architecture from day one.</li>
+<li>Teams where lock contention is a measurable bottleneck, where more than 30% of asset work involves waiting for locks.</li>
+<li>Studios that are already investing in custom tooling and have the engineering capacity to support it.</li>
+</ul>
+<p><strong>Poor fit:</strong></p>
+<ul>
+<li>Projects in late production, where the migration cost outweighs the benefit.</li>
+<li>Small teams of two to five people who can coordinate through direct communication.</li>
+<li>Teams without engine-level C++ expertise to build and maintain the necessary tooling.</li>
+</ul>
+<h2 id="what-you-can-do-today">What You Can Do Today</h2>
+<p>Even without the full custom tooling described above, the asset decomposition strategy delivers tangible benefits with existing tools:</p>
+<ol>
+<li><strong>Use Actor Components</strong> for modular Blueprint logic.</li>
+<li><strong>Split Blueprints</strong> along functional boundaries: movement, combat, UI.</li>
+<li><strong>Use Data Assets</strong> to separate tuning values from behavioral logic.</li>
+<li><strong>Split levels into sub-levels</strong> organized by area and discipline.</li>
+<li><strong>Keep Blueprints thin.</strong> Implement complex logic in C++, which <em>can</em> be text-merged, and reserve Blueprints for visual wiring and configuration.</li>
+</ol>
+<p>These practices reduce lock contention immediately, require no custom tooling whatsoever, and position a project well for more ambitious automation in the future.</p>
+<h2 id="references">References</h2>
+<ul>
+<li><a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/blueprint-best-practices-in-unreal-engine">Unreal Engine Blueprint Best Practices</a></li>
+<li><a href="https://git-lfs.com/">Git LFS File Locking</a></li>
+<li><a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/components-in-unreal-engine">Actor Components</a></li>
+<li><a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/data-assets-in-unreal-engine">Data Assets in UE</a></li>
+</ul> </div> </article>  </main> <footer class="site-footer" data-astro-cid-sz7xmlte> <div class="container footer-inner" data-astro-cid-sz7xmlte> <div class="footer-links" data-astro-cid-sz7xmlte> <a href="mailto:matthew.edmondson@gmail.com" data-astro-cid-sz7xmlte>Email</a> <a href="https://www.linkedin.com/in/medmondson-aus/" target="_blank" rel="noopener" data-astro-cid-sz7xmlte>LinkedIn</a> <a href="https://github.com/matt-edmondson" target="_blank" rel="noopener" data-astro-cid-sz7xmlte>GitHub</a> <a href="https://github.com/ktsu-dev" target="_blank" rel="noopener" data-astro-cid-sz7xmlte>ktsu.dev</a> </div> <p class="footer-copy" data-astro-cid-sz7xmlte>&copy; 2026 Matthew Edmondson</p> </div> </footer>  </body></html> 

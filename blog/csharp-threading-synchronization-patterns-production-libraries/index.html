@@ -1,0 +1,351 @@
+<!DOCTYPE html><html lang="en"> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="description" content="Practical threading patterns from production .NET code, including lock objects as parameters, thread dispatch queues, ReaderWriterLockSlim vs Lock, and how to actually test for thread safety."><title>Threading and Synchronization Patterns in Production .NET Libraries | Matthew Edmondson</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"><link rel="stylesheet" href="/2026/_astro/_slug_.Ccu8Iide.css">
+<style>.breadcrumb[data-astro-cid-4sn4zg3r]{margin-bottom:2rem}.breadcrumb[data-astro-cid-4sn4zg3r] a[data-astro-cid-4sn4zg3r]{color:var(--ctp-overlay1);font-size:.9rem}.breadcrumb[data-astro-cid-4sn4zg3r] a[data-astro-cid-4sn4zg3r]:hover{color:var(--ctp-sapphire)}.post-header[data-astro-cid-4sn4zg3r]{margin-bottom:2rem}.post-meta[data-astro-cid-4sn4zg3r]{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}.post-meta[data-astro-cid-4sn4zg3r] time[data-astro-cid-4sn4zg3r]{font-size:.85rem;color:var(--ctp-overlay1);font-family:JetBrains Mono,monospace}.post-categories[data-astro-cid-4sn4zg3r]{display:flex;gap:.4rem;flex-wrap:wrap}.category-tag[data-astro-cid-4sn4zg3r]{font-size:.75rem;color:var(--ctp-rosewater);background-color:var(--ctp-surface0);padding:.15rem .6rem;border-radius:4px}.post-content[data-astro-cid-4sn4zg3r]{max-width:900px}.post-content[data-astro-cid-4sn4zg3r] h1{font-size:2.5rem;margin-bottom:.3em}.post-content[data-astro-cid-4sn4zg3r] h2{margin-top:2rem}.post-content[data-astro-cid-4sn4zg3r] h3{margin-top:1.5rem}.post-content[data-astro-cid-4sn4zg3r] figure{margin:1.5rem 0;border:1px solid var(--ctp-surface0);border-radius:8px;overflow:hidden}.post-content[data-astro-cid-4sn4zg3r] figure img{border-radius:0;border:none;margin:0}.post-content[data-astro-cid-4sn4zg3r] figure figcaption{padding:.5rem .75rem;background-color:var(--ctp-mantle);border-top:1px solid var(--ctp-surface0)}.post-content[data-astro-cid-4sn4zg3r] img:not(figure img){margin:1.5rem 0;border:1px solid var(--ctp-surface0)}.post-content[data-astro-cid-4sn4zg3r] hr{margin:2.5rem 0}@media(max-width:768px){.post-content[data-astro-cid-4sn4zg3r] h1{font-size:1.8rem}}
+</style></head> <body> <header class="site-header" data-astro-cid-3ef6ksr2> <div class="container header-inner" data-astro-cid-3ef6ksr2> <a href="/2026/" class="site-title" data-astro-cid-3ef6ksr2>Matthew Edmondson</a> <nav class="site-nav" data-astro-cid-3ef6ksr2> <a href="/2026/" class="nav-link active" data-astro-cid-3ef6ksr2> Home </a><a href="/2026/about/" class="nav-link" data-astro-cid-3ef6ksr2> About </a><a href="/2026/game-development/" class="nav-link" data-astro-cid-3ef6ksr2> Games </a><a href="/2026/software-engineering/" class="nav-link" data-astro-cid-3ef6ksr2> Software </a><a href="/2026/production/" class="nav-link" data-astro-cid-3ef6ksr2> Production </a><a href="/2026/devops/" class="nav-link" data-astro-cid-3ef6ksr2> DevOps </a><a href="/2026/3d-printing/" class="nav-link" data-astro-cid-3ef6ksr2> 3D Printing </a><a href="/2026/electronics/" class="nav-link" data-astro-cid-3ef6ksr2> Electronics </a><a href="/2026/photography/" class="nav-link" data-astro-cid-3ef6ksr2> Photography </a><a href="/2026/blog/" class="nav-link active" data-astro-cid-3ef6ksr2> Blog </a> </nav> <button class="mobile-menu-btn" aria-label="Toggle menu" data-astro-cid-3ef6ksr2> <span data-astro-cid-3ef6ksr2></span><span data-astro-cid-3ef6ksr2></span><span data-astro-cid-3ef6ksr2></span> </button> </div> </header>  <script type="module">const e=document.querySelector(".mobile-menu-btn"),t=document.querySelector(".site-nav");e?.addEventListener("click",()=>t?.classList.toggle("open"));</script> <main>  <article class="blog-post container section" data-astro-cid-4sn4zg3r> <nav class="breadcrumb" data-astro-cid-4sn4zg3r> <a href="/2026/blog/" data-astro-cid-4sn4zg3r>&larr; Blog</a> </nav> <div class="post-header" data-astro-cid-4sn4zg3r> <div class="post-meta" data-astro-cid-4sn4zg3r> <time datetime="2026-02-08" data-astro-cid-4sn4zg3r>February 8, 2026</time> <div class="post-categories" data-astro-cid-4sn4zg3r> <span class="category-tag" data-astro-cid-4sn4zg3r>Development</span><span class="category-tag" data-astro-cid-4sn4zg3r>C#</span><span class="category-tag" data-astro-cid-4sn4zg3r>Architecture</span> </div> </div> </div> <div class="post-content" data-astro-cid-4sn4zg3r> <h1 id="threading-and-synchronization-patterns-in-production-net-libraries">Threading and Synchronization Patterns in Production .NET Libraries</h1>
+<p>Threading bugs occupy a uniquely miserable position in the taxonomy of software defects. They are intermittent, resistant to reproduction, and frequently invisible until the system is under real load in production. After maintaining dozens of .NET libraries that must be thread-safe, I have converged on a set of patterns that make concurrency explicit, testable, and, above all, predictable.</p>
+<p>This post walks through the threading patterns I use across the ktsu.dev library ecosystem, illustrated with code drawn from production libraries.</p>
+<h2 id="pattern-1-lock-objects-as-parameters">Pattern 1: Lock Objects as Parameters</h2>
+<p>The most common threading mistake I encounter is synchronization hidden inside a class where callers cannot see or coordinate with it. The ktsu.dev libraries take a different approach: <strong>make the lock object a parameter</strong>.</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="csharp"><code><span class="line"><span style="color:#C6A0F6">public</span><span style="color:#C6A0F6"> static</span><span style="color:#EED49F;font-style:italic"> TDest</span><span style="color:#8AADF4;font-style:italic"> DeepClone</span><span style="color:#91D7E3">&#x3C;</span><span style="color:#EED49F;font-style:italic">TItem</span><span style="color:#939AB7">,</span><span style="color:#EED49F;font-style:italic"> TDest</span><span style="color:#91D7E3">></span><span style="color:#939AB7">(</span></span>
+<span class="line"><span style="color:#C6A0F6">    this</span><span style="color:#EED49F;font-style:italic"> IEnumerable</span><span style="color:#91D7E3">&#x3C;</span><span style="color:#EED49F;font-style:italic">TItem</span><span style="color:#91D7E3">></span><span style="color:#CAD3F5"> items</span><span style="color:#939AB7">,</span><span style="color:#C6A0F6"> object</span><span style="color:#CAD3F5"> lockObj</span><span style="color:#939AB7">)</span></span>
+<span class="line"><span style="color:#C6A0F6">    where</span><span style="color:#EED49F;font-style:italic"> TItem</span><span style="color:#939AB7"> :</span><span style="color:#C6A0F6"> class</span><span style="color:#939AB7">,</span><span style="color:#EED49F;font-style:italic"> IDeepCloneable</span><span style="color:#91D7E3">&#x3C;</span><span style="color:#EED49F;font-style:italic">TItem</span><span style="color:#91D7E3">></span></span>
+<span class="line"><span style="color:#C6A0F6">    where</span><span style="color:#EED49F;font-style:italic"> TDest</span><span style="color:#939AB7"> :</span><span style="color:#EED49F;font-style:italic"> ICollection</span><span style="color:#91D7E3">&#x3C;</span><span style="color:#EED49F;font-style:italic">TItem</span><span style="color:#91D7E3">></span><span style="color:#939AB7">,</span><span style="color:#8BD5CA"> new</span><span style="color:#939AB7">()</span></span>
+<span class="line"><span style="color:#939AB7">{</span></span>
+<span class="line"><span style="color:#CAD3F5">    ArgumentNullException</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">ThrowIfNull</span><span style="color:#939AB7">(</span><span style="color:#CAD3F5">items</span><span style="color:#939AB7">);</span></span>
+<span class="line"><span style="color:#CAD3F5">    ArgumentNullException</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">ThrowIfNull</span><span style="color:#939AB7">(</span><span style="color:#CAD3F5">lockObj</span><span style="color:#939AB7">);</span></span>
+<span class="line"><span style="color:#C6A0F6">    lock</span><span style="color:#939AB7"> (</span><span style="color:#CAD3F5">lockObj</span><span style="color:#939AB7">)</span></span>
+<span class="line"><span style="color:#939AB7">    {</span></span>
+<span class="line"><span style="color:#C6A0F6">        return</span><span style="color:#8AADF4;font-style:italic"> DeepClone</span><span style="color:#91D7E3">&#x3C;</span><span style="color:#EED49F;font-style:italic">TItem</span><span style="color:#939AB7">,</span><span style="color:#EED49F;font-style:italic"> TDest</span><span style="color:#91D7E3">></span><span style="color:#939AB7">(</span><span style="color:#CAD3F5">items</span><span style="color:#939AB7">);</span></span>
+<span class="line"><span style="color:#939AB7">    }</span></span>
+<span class="line"><span style="color:#939AB7">}</span></span></code></pre>
+<p>The rationale for passing the lock object in from the caller is straightforward: the <strong>caller</strong> is the one who understands the broader synchronization context. If you bury the lock inside the method, callers must trust that your internal lock covers everything they need coordinated, and in practice, it rarely does. Two operations that are individually thread-safe can still produce a race condition when composed, unless they share the same lock.</p>
+<p>This pattern makes threading contracts explicit in three ways:</p>
+<ul>
+<li>The method signature declares that synchronization is required. It is part of the API surface, not an implementation detail.</li>
+<li>The caller chooses which lock to use, enabling coordination across multiple operations that must appear atomic.</li>
+<li>Null validation on the lock object catches accidental omissions at the point of call rather than producing mysterious behavior later.</li>
+</ul>
+<p>The naming convention reinforces visibility. Methods that accept a lock object use signatures like <code>ForEach(lockObj, action)</code> or <code>DeepClone&#x3C;T>(items, lockObj)</code>, so the threading requirement is apparent at every call site without consulting documentation.</p>
+<h2 id="pattern-2-thread-dispatch-queues">Pattern 2: Thread Dispatch Queues</h2>
+<p>When operations must execute on a specific thread (UI updates, GPU resource access, or single-threaded subsystems), a dispatch queue is a cleaner solution than scattering <code>Invoke</code> calls throughout the codebase. The <a href="https://github.com/ktsu-dev/Invoker">Invoker</a> library implements this pattern:</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="csharp"><code><span class="line"><span style="color:#C6A0F6">public</span><span style="color:#C6A0F6"> class</span><span style="color:#EED49F;font-style:italic"> Invoker</span></span>
+<span class="line"><span style="color:#939AB7">{</span></span>
+<span class="line"><span style="color:#C6A0F6">    private</span><span style="color:#C6A0F6"> int</span><span style="color:#CAD3F5"> ThreadId </span><span style="color:#939AB7">{</span><span style="color:#C6A0F6"> get</span><span style="color:#939AB7">;</span><span style="color:#939AB7"> }</span><span style="color:#8BD5CA"> =</span><span style="color:#CAD3F5"> Environment</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">CurrentManagedThreadId</span><span style="color:#939AB7">;</span></span>
+<span class="line"><span style="color:#C6A0F6">    internal</span><span style="color:#EED49F;font-style:italic"> ConcurrentQueue</span><span style="color:#91D7E3">&#x3C;</span><span style="color:#EED49F;font-style:italic">Task</span><span style="color:#91D7E3">></span><span style="color:#CAD3F5"> TaskQueue </span><span style="color:#939AB7">{</span><span style="color:#C6A0F6"> get</span><span style="color:#939AB7">;</span><span style="color:#939AB7"> }</span><span style="color:#8BD5CA"> =</span><span style="color:#8BD5CA"> new</span><span style="color:#939AB7">();</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#C6A0F6">    public</span><span style="color:#C6A0F6"> async</span><span style="color:#EED49F;font-style:italic"> Task</span><span style="color:#8AADF4;font-style:italic"> InvokeAsync</span><span style="color:#939AB7">(</span><span style="color:#EED49F;font-style:italic">Action</span><span style="color:#CAD3F5"> func</span><span style="color:#939AB7">)</span></span>
+<span class="line"><span style="color:#939AB7">    {</span></span>
+<span class="line"><span style="color:#CAD3F5">        Ensure</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">NotNull</span><span style="color:#939AB7">(</span><span style="color:#CAD3F5">func</span><span style="color:#939AB7">);</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#C6A0F6">        if</span><span style="color:#939AB7"> (</span><span style="color:#CAD3F5">ThreadId </span><span style="color:#8BD5CA">==</span><span style="color:#CAD3F5"> Environment</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">CurrentManagedThreadId</span><span style="color:#939AB7">)</span></span>
+<span class="line"><span style="color:#939AB7">        {</span></span>
+<span class="line"><span style="color:#8AADF4;font-style:italic">            func</span><span style="color:#939AB7">();</span><span style="color:#939AB7;font-style:italic">  // Same thread — execute immediately</span></span>
+<span class="line"><span style="color:#C6A0F6">            return</span><span style="color:#939AB7">;</span></span>
+<span class="line"><span style="color:#939AB7">        }</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#EED49F;font-style:italic">        Task</span><span style="color:#CAD3F5"> task </span><span style="color:#8BD5CA">=</span><span style="color:#8BD5CA"> new</span><span style="color:#939AB7">(</span><span style="color:#CAD3F5">func</span><span style="color:#939AB7">);</span></span>
+<span class="line"><span style="color:#CAD3F5">        TaskQueue</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">Enqueue</span><span style="color:#939AB7">(</span><span style="color:#CAD3F5">task</span><span style="color:#939AB7">);</span></span>
+<span class="line"><span style="color:#8BD5CA">        await</span><span style="color:#CAD3F5"> task</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">ConfigureAwait</span><span style="color:#939AB7">(</span><span style="color:#F5A97F">false</span><span style="color:#939AB7">);</span></span>
+<span class="line"><span style="color:#939AB7">    }</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#C6A0F6">    public</span><span style="color:#C6A0F6"> void</span><span style="color:#8AADF4;font-style:italic"> DoInvokes</span><span style="color:#939AB7">()</span></span>
+<span class="line"><span style="color:#939AB7">    {</span></span>
+<span class="line"><span style="color:#C6A0F6">        if</span><span style="color:#939AB7"> (</span><span style="color:#CAD3F5">ThreadId </span><span style="color:#8BD5CA">!=</span><span style="color:#CAD3F5"> Environment</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">CurrentManagedThreadId</span><span style="color:#939AB7">)</span></span>
+<span class="line"><span style="color:#939AB7">        {</span></span>
+<span class="line"><span style="color:#C6A0F6">            throw</span><span style="color:#8BD5CA"> new</span><span style="color:#EED49F;font-style:italic"> InvalidOperationException</span><span style="color:#939AB7">(</span></span>
+<span class="line"><span style="color:#A6DA95">                "This method must be called on the thread that created the Invoker instance."</span><span style="color:#939AB7">);</span></span>
+<span class="line"><span style="color:#939AB7">        }</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#C6A0F6">        while</span><span style="color:#939AB7"> (</span><span style="color:#CAD3F5">TaskQueue</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">TryDequeue</span><span style="color:#939AB7">(</span><span style="color:#C6A0F6">out</span><span style="color:#EED49F;font-style:italic"> Task</span><span style="color:#939AB7">?</span><span style="color:#CAD3F5"> task</span><span style="color:#939AB7">))</span></span>
+<span class="line"><span style="color:#939AB7">        {</span></span>
+<span class="line"><span style="color:#CAD3F5">            task</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">RunSynchronously</span><span style="color:#939AB7">();</span></span>
+<span class="line"><span style="color:#939AB7">        }</span></span>
+<span class="line"><span style="color:#939AB7">    }</span></span>
+<span class="line"><span style="color:#939AB7">}</span></span></code></pre>
+<p>The design follows four principles:</p>
+<ol>
+<li><strong>Capture the thread identity at construction.</strong> The <code>Invoker</code> remembers which thread owns it, establishing the contract for the lifetime of the object.</li>
+<li><strong>Same-thread calls bypass the queue entirely.</strong> If the calling code is already on the correct thread, queueing would add latency for no benefit.</li>
+<li><strong>Cross-thread calls enqueue and await.</strong> The caller blocks (asynchronously) until the owning thread processes the work, providing a clear completion signal.</li>
+<li><strong>The owning thread drains the queue on its own schedule.</strong> Typically this happens in an update loop or frame tick, giving the owning thread full control over when queued work executes.</li>
+</ol>
+<p><code>ConcurrentQueue&#x3C;Task></code> handles the thread-safe producer-consumer mechanics. <code>ConfigureAwait(false)</code> prevents deadlocks by avoiding attempts to resume on the original synchronization context. The thread ID check in <code>DoInvokes</code> turns misuse (calling it from the wrong thread) into an immediate, diagnosable exception rather than a silent corruption.</p>
+<p>This pattern is used throughout the <a href="https://github.com/ktsu-dev/ImGuiApp">ImGuiApp</a> framework to marshal operations onto the render thread:</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="csharp"><code><span class="line"><span style="color:#C6A0F6">public</span><span style="color:#C6A0F6"> static</span><span style="color:#CAD3F5"> Invoker Invoker </span><span style="color:#939AB7">{</span><span style="color:#CAD3F5"> get</span><span style="color:#939AB7">;</span><span style="color:#EED49F;font-style:italic"> internal</span><span style="color:#CAD3F5"> set</span><span style="color:#939AB7">;</span><span style="color:#939AB7"> }</span><span style="color:#8BD5CA"> =</span><span style="color:#ED8796"> null</span><span style="color:#8BD5CA">!</span><span style="color:#939AB7">;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#939AB7;font-style:italic">// From any thread:</span></span>
+<span class="line"><span style="color:#8BD5CA">await</span><span style="color:#CAD3F5"> ImGuiApp</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">Invoker</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">InvokeAsync</span><span style="color:#939AB7">(()</span><span style="color:#8BD5CA"> =></span><span style="color:#8AADF4;font-style:italic"> UpdateTexture</span><span style="color:#939AB7">(</span><span style="color:#CAD3F5">newData</span><span style="color:#939AB7">));</span></span></code></pre>
+<h2 id="pattern-3-preventing-overlapping-execution">Pattern 3: Preventing Overlapping Execution</h2>
+<p>The <a href="https://github.com/ktsu-dev/IntervalAction">IntervalAction</a> library runs an action on a recurring timer, but it must guarantee that a slow execution does not overlap with the next scheduled run. Overlapping periodic work is a common source of resource contention and data corruption:</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="csharp"><code><span class="line"><span style="color:#C6A0F6">public</span><span style="color:#C6A0F6"> class</span><span style="color:#EED49F;font-style:italic"> IntervalAction</span></span>
+<span class="line"><span style="color:#939AB7">{</span></span>
+<span class="line"><span style="color:#C6A0F6">    private</span><span style="color:#EED49F;font-style:italic"> Lock</span><span style="color:#CAD3F5"> Lock </span><span style="color:#939AB7">{</span><span style="color:#C6A0F6"> get</span><span style="color:#939AB7">;</span><span style="color:#939AB7"> }</span><span style="color:#8BD5CA"> =</span><span style="color:#8BD5CA"> new</span><span style="color:#939AB7">();</span></span>
+<span class="line"><span style="color:#C6A0F6">    internal</span><span style="color:#C6A0F6"> bool</span><span style="color:#CAD3F5"> ShouldPoll </span><span style="color:#939AB7">{</span><span style="color:#C6A0F6"> get</span><span style="color:#939AB7">;</span><span style="color:#C6A0F6"> set</span><span style="color:#939AB7">;</span><span style="color:#939AB7"> }</span></span>
+<span class="line"><span style="color:#C6A0F6">    internal</span><span style="color:#EED49F;font-style:italic"> Task</span><span style="color:#939AB7">?</span><span style="color:#CAD3F5"> ActionTask </span><span style="color:#939AB7">{</span><span style="color:#C6A0F6"> get</span><span style="color:#939AB7">;</span><span style="color:#C6A0F6"> set</span><span style="color:#939AB7">;</span><span style="color:#939AB7"> }</span></span>
+<span class="line"><span style="color:#C6A0F6">    internal</span><span style="color:#EED49F;font-style:italic"> DateTimeOffset</span><span style="color:#CAD3F5"> LastRunTime </span><span style="color:#939AB7">{</span><span style="color:#C6A0F6"> get</span><span style="color:#939AB7">;</span><span style="color:#C6A0F6"> set</span><span style="color:#939AB7">;</span><span style="color:#939AB7"> }</span><span style="color:#8BD5CA"> =</span><span style="color:#CAD3F5"> DateTimeOffset</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">MinValue</span><span style="color:#939AB7">;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#C6A0F6">    internal</span><span style="color:#C6A0F6"> bool</span><span style="color:#8AADF4;font-style:italic"> TryRun</span><span style="color:#939AB7">()</span></span>
+<span class="line"><span style="color:#939AB7">    {</span></span>
+<span class="line"><span style="color:#939AB7;font-style:italic">        // Check if previous task completed (and propagate exceptions)</span></span>
+<span class="line"><span style="color:#C6A0F6">        if</span><span style="color:#939AB7"> (</span><span style="color:#CAD3F5">ActionTask</span><span style="color:#8BD5CA">?.</span><span style="color:#CAD3F5">IsCompleted </span><span style="color:#8BD5CA">??</span><span style="color:#F5A97F"> false</span><span style="color:#939AB7">)</span></span>
+<span class="line"><span style="color:#939AB7">        {</span></span>
+<span class="line"><span style="color:#C6A0F6">            if</span><span style="color:#939AB7"> (</span><span style="color:#CAD3F5">ActionTask</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">Exception </span><span style="color:#8BD5CA">is</span><span style="color:#8BD5CA"> not</span><span style="color:#ED8796"> null</span><span style="color:#939AB7">)</span></span>
+<span class="line"><span style="color:#C6A0F6">                throw</span><span style="color:#CAD3F5"> ActionTask</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">Exception</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">GetBaseException</span><span style="color:#939AB7">();</span></span>
+<span class="line"><span style="color:#CAD3F5">            ActionTask </span><span style="color:#8BD5CA">=</span><span style="color:#ED8796"> null</span><span style="color:#939AB7">;</span></span>
+<span class="line"><span style="color:#939AB7">        }</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#EED49F;font-style:italic">        DateTimeOffset</span><span style="color:#CAD3F5"> lastRunTime</span><span style="color:#939AB7">;</span></span>
+<span class="line"><span style="color:#C6A0F6">        lock</span><span style="color:#939AB7"> (</span><span style="color:#CAD3F5">Lock</span><span style="color:#939AB7">)</span><span style="color:#939AB7"> {</span><span style="color:#CAD3F5"> lastRunTime </span><span style="color:#8BD5CA">=</span><span style="color:#CAD3F5"> LastRunTime</span><span style="color:#939AB7">;</span><span style="color:#939AB7"> }</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#C6A0F6">        if</span><span style="color:#939AB7"> (</span><span style="color:#CAD3F5">ActionInterval </span><span style="color:#8BD5CA">>=</span><span style="color:#CAD3F5"> TimeSpan</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">Zero</span></span>
+<span class="line"><span style="color:#8BD5CA">            &#x26;&#x26;</span><span style="color:#CAD3F5"> ActionTask </span><span style="color:#8BD5CA">is</span><span style="color:#ED8796"> null</span></span>
+<span class="line"><span style="color:#8BD5CA">            &#x26;&#x26;</span><span style="color:#CAD3F5"> DateTimeOffset</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">Now </span><span style="color:#8BD5CA">-</span><span style="color:#CAD3F5"> lastRunTime </span><span style="color:#8BD5CA">></span><span style="color:#CAD3F5"> ActionInterval</span><span style="color:#939AB7">)</span></span>
+<span class="line"><span style="color:#939AB7">        {</span></span>
+<span class="line"><span style="color:#CAD3F5">            ActionTask </span><span style="color:#8BD5CA">=</span><span style="color:#CAD3F5"> Task</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">Run</span><span style="color:#939AB7">(()</span><span style="color:#8BD5CA"> =></span></span>
+<span class="line"><span style="color:#939AB7">            {</span></span>
+<span class="line"><span style="color:#C6A0F6">                if</span><span style="color:#939AB7"> (</span><span style="color:#CAD3F5">IntervalType </span><span style="color:#8BD5CA">==</span><span style="color:#CAD3F5"> IntervalType</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">FromLastStart</span><span style="color:#939AB7">)</span></span>
+<span class="line"><span style="color:#C6A0F6">                    lock</span><span style="color:#939AB7"> (</span><span style="color:#CAD3F5">Lock</span><span style="color:#939AB7">)</span><span style="color:#939AB7"> {</span><span style="color:#CAD3F5"> LastRunTime </span><span style="color:#8BD5CA">=</span><span style="color:#CAD3F5"> DateTimeOffset</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">Now</span><span style="color:#939AB7">;</span><span style="color:#939AB7"> }</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8AADF4;font-style:italic">                Action</span><span style="color:#939AB7">();</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#C6A0F6">                if</span><span style="color:#939AB7"> (</span><span style="color:#CAD3F5">IntervalType </span><span style="color:#8BD5CA">==</span><span style="color:#CAD3F5"> IntervalType</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">FromLastCompletion</span><span style="color:#939AB7">)</span></span>
+<span class="line"><span style="color:#C6A0F6">                    lock</span><span style="color:#939AB7"> (</span><span style="color:#CAD3F5">Lock</span><span style="color:#939AB7">)</span><span style="color:#939AB7"> {</span><span style="color:#CAD3F5"> LastRunTime </span><span style="color:#8BD5CA">=</span><span style="color:#CAD3F5"> DateTimeOffset</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">Now</span><span style="color:#939AB7">;</span><span style="color:#939AB7"> }</span></span>
+<span class="line"><span style="color:#939AB7">            });</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#C6A0F6">            return</span><span style="color:#F5A97F"> true</span><span style="color:#939AB7">;</span></span>
+<span class="line"><span style="color:#939AB7">        }</span></span>
+<span class="line"><span style="color:#C6A0F6">        return</span><span style="color:#F5A97F"> false</span><span style="color:#939AB7">;</span></span>
+<span class="line"><span style="color:#939AB7">    }</span></span>
+<span class="line"><span style="color:#939AB7">}</span></span></code></pre>
+<p>Several deliberate decisions shape this implementation:</p>
+<ul>
+<li><strong>The <code>ActionTask is null</code> check guards against overlap.</strong> If the previous task is still running, <code>TryRun</code> returns without starting another. The null check acts as a non-blocking gate.</li>
+<li><strong>Lock scopes are kept minimal.</strong> The lock protects only the reads and writes of <code>LastRunTime</code>, not the action itself. Holding a lock for the duration of the user’s action would serialize all callers and defeat the purpose of asynchronous execution.</li>
+<li><strong>Two interval modes serve different use cases.</strong> <code>FromLastStart</code> records the timestamp before the action begins, producing a fixed cadence regardless of execution time. <code>FromLastCompletion</code> records it after the action finishes, ensuring a minimum gap between the end of one run and the start of the next. The choice depends on whether you need consistent scheduling or consistent cooldown.</li>
+<li><strong>Exceptions propagate on the next poll</strong> rather than being silently swallowed. This ensures that failures in periodic work surface promptly instead of accumulating unnoticed.</li>
+</ul>
+<h2 id="pattern-4-readerwriterlockslim-to-lock-migration">Pattern 4: ReaderWriterLockSlim to Lock Migration</h2>
+<p>.NET 9 introduced the <code>Lock</code> type, which is simpler, faster, and does not require disposal. For libraries that multi-target across framework versions, both mechanisms must coexist. The <a href="https://github.com/ktsu-dev/MachineMonitor">MachineMonitor</a> project demonstrates this with conditional compilation:</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="csharp"><code><span class="line"><span style="color:#C6A0F6">public</span><span style="color:#C6A0F6"> record</span><span style="color:#EED49F;font-style:italic"> MetricHistory</span><span style="color:#939AB7">(</span><span style="color:#EED49F;font-style:italic">TimeSpan</span><span style="color:#CAD3F5"> Duration</span><span style="color:#939AB7">,</span><span style="color:#C6A0F6"> string</span><span style="color:#CAD3F5"> Unit </span><span style="color:#8BD5CA">=</span><span style="color:#A6DA95"> ""</span><span style="color:#939AB7">)</span><span style="color:#939AB7"> :</span><span style="color:#EED49F;font-style:italic"> IDisposable</span></span>
+<span class="line"><span style="color:#939AB7">{</span></span>
+<span class="line"><span style="color:#939AB7">#</span><span style="color:#C6A0F6">if</span><span style="color:#CAD3F5"> NET9_0_OR_GREATER</span></span>
+<span class="line"><span style="color:#C6A0F6">    private</span><span style="color:#C6A0F6"> readonly</span><span style="color:#EED49F;font-style:italic"> Lock</span><span style="color:#CAD3F5"> _lock </span><span style="color:#8BD5CA">=</span><span style="color:#8BD5CA"> new</span><span style="color:#939AB7">();</span></span>
+<span class="line"><span style="color:#939AB7">#</span><span style="color:#C6A0F6">else</span></span>
+<span class="line"><span style="color:#C6A0F6">    private</span><span style="color:#C6A0F6"> readonly</span><span style="color:#EED49F;font-style:italic"> ReaderWriterLockSlim</span><span style="color:#CAD3F5"> _lock </span><span style="color:#8BD5CA">=</span><span style="color:#8BD5CA"> new</span><span style="color:#939AB7">();</span></span>
+<span class="line"><span style="color:#939AB7">#</span><span style="color:#C6A0F6">endif</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#C6A0F6">    public</span><span style="color:#C6A0F6"> float</span><span style="color:#CAD3F5"> Current</span></span>
+<span class="line"><span style="color:#939AB7">    {</span></span>
+<span class="line"><span style="color:#C6A0F6">        get</span></span>
+<span class="line"><span style="color:#939AB7">        {</span></span>
+<span class="line"><span style="color:#939AB7">#</span><span style="color:#C6A0F6">if</span><span style="color:#CAD3F5"> NET9_0_OR_GREATER</span></span>
+<span class="line"><span style="color:#C6A0F6">            lock</span><span style="color:#939AB7"> (</span><span style="color:#CAD3F5">_lock</span><span style="color:#939AB7">)</span><span style="color:#939AB7"> {</span><span style="color:#C6A0F6"> return</span><span style="color:#CAD3F5"> Values</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">Count </span><span style="color:#8BD5CA">></span><span style="color:#F5A97F"> 0</span><span style="color:#8BD5CA"> ?</span><span style="color:#CAD3F5"> Values</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">Back</span><span style="color:#939AB7">()</span><span style="color:#8BD5CA"> :</span><span style="color:#F5A97F"> 0</span><span style="color:#939AB7">;</span><span style="color:#939AB7"> }</span></span>
+<span class="line"><span style="color:#939AB7">#</span><span style="color:#C6A0F6">else</span></span>
+<span class="line"><span style="color:#C6A0F6">            try</span></span>
+<span class="line"><span style="color:#939AB7">            {</span></span>
+<span class="line"><span style="color:#CAD3F5">                _lock</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">EnterReadLock</span><span style="color:#939AB7">();</span></span>
+<span class="line"><span style="color:#C6A0F6">                return</span><span style="color:#CAD3F5"> Values</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">Count </span><span style="color:#8BD5CA">></span><span style="color:#F5A97F"> 0</span><span style="color:#8BD5CA"> ?</span><span style="color:#CAD3F5"> Values</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">Back</span><span style="color:#939AB7">()</span><span style="color:#8BD5CA"> :</span><span style="color:#F5A97F"> 0</span><span style="color:#939AB7">;</span></span>
+<span class="line"><span style="color:#939AB7">            }</span></span>
+<span class="line"><span style="color:#C6A0F6">            finally</span><span style="color:#939AB7"> {</span><span style="color:#CAD3F5"> _lock</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">ExitReadLock</span><span style="color:#939AB7">();</span><span style="color:#939AB7"> }</span></span>
+<span class="line"><span style="color:#939AB7">#</span><span style="color:#C6A0F6">endif</span></span>
+<span class="line"><span style="color:#939AB7">        }</span></span>
+<span class="line"><span style="color:#939AB7">    }</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#C6A0F6">    public</span><span style="color:#C6A0F6"> void</span><span style="color:#8AADF4;font-style:italic"> Add</span><span style="color:#939AB7">(</span><span style="color:#C6A0F6">float</span><span style="color:#CAD3F5"> value</span><span style="color:#939AB7">)</span></span>
+<span class="line"><span style="color:#939AB7">    {</span></span>
+<span class="line"><span style="color:#939AB7">#</span><span style="color:#C6A0F6">if</span><span style="color:#CAD3F5"> NET9_0_OR_GREATER</span></span>
+<span class="line"><span style="color:#C6A0F6">        lock</span><span style="color:#939AB7"> (</span><span style="color:#CAD3F5">_lock</span><span style="color:#939AB7">)</span><span style="color:#939AB7"> {</span><span style="color:#939AB7;font-style:italic"> /* write logic */</span><span style="color:#939AB7"> }</span></span>
+<span class="line"><span style="color:#939AB7">#</span><span style="color:#C6A0F6">else</span></span>
+<span class="line"><span style="color:#C6A0F6">        try</span></span>
+<span class="line"><span style="color:#939AB7">        {</span></span>
+<span class="line"><span style="color:#CAD3F5">            _lock</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">EnterWriteLock</span><span style="color:#939AB7">();</span></span>
+<span class="line"><span style="color:#939AB7;font-style:italic">            // same write logic</span></span>
+<span class="line"><span style="color:#939AB7">        }</span></span>
+<span class="line"><span style="color:#C6A0F6">        finally</span><span style="color:#939AB7"> {</span><span style="color:#CAD3F5"> _lock</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">ExitWriteLock</span><span style="color:#939AB7">();</span><span style="color:#939AB7"> }</span></span>
+<span class="line"><span style="color:#939AB7">#</span><span style="color:#C6A0F6">endif</span></span>
+<span class="line"><span style="color:#939AB7">    }</span></span>
+<span class="line"><span style="color:#939AB7">}</span></span></code></pre>
+<p>The selection criteria are straightforward:</p>
+<ul>
+<li><strong><code>Lock</code> (.NET 9+)</strong>: The default choice for new code. It is simpler to use, does not require <code>IDisposable</code> implementation, and performs well for general-purpose mutual exclusion.</li>
+<li><strong><code>ReaderWriterLockSlim</code></strong>: Justified when your workload has many concurrent readers and infrequent writers. The read/write distinction allows readers to proceed in parallel, which can meaningfully improve throughput in read-heavy scenarios.</li>
+<li><strong><code>lock</code> on <code>object</code></strong>: Still correct for simple cases on older target frameworks, but <code>Lock</code> is strictly superior on .NET 9+.</li>
+</ul>
+<p>The <code>try/finally</code> pattern with <code>ReaderWriterLockSlim</code> is verbose, but it is non-negotiable. If the protected code throws an exception, the lock must still be released. Omitting the <code>finally</code> block risks deadlocking the entire application on the next access attempt.</p>
+<h2 id="pattern-5-thread-safe-singletons">Pattern 5: Thread-Safe Singletons</h2>
+<p>The <a href="https://github.com/ktsu-dev/CredentialCache">CredentialCache</a> library uses a singleton with an additional constraint: it must be configurable <em>before</em> first access, and configuration must be impossible afterward:</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="csharp"><code><span class="line"><span style="color:#C6A0F6">public</span><span style="color:#C6A0F6"> sealed</span><span style="color:#C6A0F6"> class</span><span style="color:#EED49F;font-style:italic"> CredentialCache</span><span style="color:#939AB7"> :</span><span style="color:#EED49F;font-style:italic"> IDisposable</span></span>
+<span class="line"><span style="color:#939AB7">{</span></span>
+<span class="line"><span style="color:#C6A0F6">    private</span><span style="color:#C6A0F6"> static</span><span style="color:#C6A0F6"> readonly</span><span style="color:#C6A0F6"> object</span><span style="color:#CAD3F5"> _lock </span><span style="color:#8BD5CA">=</span><span style="color:#8BD5CA"> new</span><span style="color:#939AB7">();</span></span>
+<span class="line"><span style="color:#C6A0F6">    private</span><span style="color:#C6A0F6"> static</span><span style="color:#EED49F;font-style:italic"> CredentialCache</span><span style="color:#939AB7">?</span><span style="color:#CAD3F5"> _instance</span><span style="color:#939AB7">;</span></span>
+<span class="line"><span style="color:#C6A0F6">    private</span><span style="color:#C6A0F6"> static</span><span style="color:#EED49F;font-style:italic"> IPersistenceProvider</span><span style="color:#91D7E3">&#x3C;</span><span style="color:#C6A0F6">string</span><span style="color:#91D7E3">></span><span style="color:#939AB7">?</span><span style="color:#CAD3F5"> _persistenceProvider</span><span style="color:#939AB7">;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#C6A0F6">    public</span><span style="color:#C6A0F6"> static</span><span style="color:#EED49F;font-style:italic"> CredentialCache</span><span style="color:#CAD3F5"> Instance</span></span>
+<span class="line"><span style="color:#939AB7">    {</span></span>
+<span class="line"><span style="color:#C6A0F6">        get</span></span>
+<span class="line"><span style="color:#939AB7">        {</span></span>
+<span class="line"><span style="color:#C6A0F6">            lock</span><span style="color:#939AB7"> (</span><span style="color:#CAD3F5">_lock</span><span style="color:#939AB7">)</span></span>
+<span class="line"><span style="color:#939AB7">            {</span></span>
+<span class="line"><span style="color:#C6A0F6">                if</span><span style="color:#939AB7"> (</span><span style="color:#CAD3F5">_instance </span><span style="color:#8BD5CA">is</span><span style="color:#ED8796"> null</span><span style="color:#939AB7">)</span></span>
+<span class="line"><span style="color:#939AB7">                {</span></span>
+<span class="line"><span style="color:#CAD3F5">                    _persistenceProvider </span><span style="color:#8BD5CA">??=</span><span style="color:#8AADF4;font-style:italic"> CreateDefaultPersistenceProvider</span><span style="color:#939AB7">();</span></span>
+<span class="line"><span style="color:#CAD3F5">                    _instance </span><span style="color:#8BD5CA">=</span><span style="color:#8BD5CA"> new</span><span style="color:#EED49F;font-style:italic"> CredentialCache</span><span style="color:#939AB7">(</span><span style="color:#CAD3F5">_persistenceProvider</span><span style="color:#939AB7">);</span></span>
+<span class="line"><span style="color:#939AB7">                }</span></span>
+<span class="line"><span style="color:#C6A0F6">                return</span><span style="color:#CAD3F5"> _instance</span><span style="color:#939AB7">;</span></span>
+<span class="line"><span style="color:#939AB7">            }</span></span>
+<span class="line"><span style="color:#939AB7">        }</span></span>
+<span class="line"><span style="color:#939AB7">    }</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#C6A0F6">    public</span><span style="color:#C6A0F6"> static</span><span style="color:#C6A0F6"> void</span><span style="color:#8AADF4;font-style:italic"> ConfigurePersistenceProvider</span><span style="color:#939AB7">(</span></span>
+<span class="line"><span style="color:#EED49F;font-style:italic">        IPersistenceProvider</span><span style="color:#91D7E3">&#x3C;</span><span style="color:#C6A0F6">string</span><span style="color:#91D7E3">></span><span style="color:#CAD3F5"> persistenceProvider</span><span style="color:#939AB7">)</span></span>
+<span class="line"><span style="color:#939AB7">    {</span></span>
+<span class="line"><span style="color:#C6A0F6">        lock</span><span style="color:#939AB7"> (</span><span style="color:#CAD3F5">_lock</span><span style="color:#939AB7">)</span></span>
+<span class="line"><span style="color:#939AB7">        {</span></span>
+<span class="line"><span style="color:#C6A0F6">            if</span><span style="color:#939AB7"> (</span><span style="color:#CAD3F5">_instance </span><span style="color:#8BD5CA">is</span><span style="color:#8BD5CA"> not</span><span style="color:#ED8796"> null</span><span style="color:#939AB7">)</span></span>
+<span class="line"><span style="color:#C6A0F6">                throw</span><span style="color:#8BD5CA"> new</span><span style="color:#EED49F;font-style:italic"> InvalidOperationException</span><span style="color:#939AB7">(</span></span>
+<span class="line"><span style="color:#A6DA95">                    "Cannot configure after instance has been created."</span><span style="color:#939AB7">);</span></span>
+<span class="line"><span style="color:#CAD3F5">            _persistenceProvider </span><span style="color:#8BD5CA">=</span><span style="color:#CAD3F5"> persistenceProvider</span><span style="color:#939AB7">;</span></span>
+<span class="line"><span style="color:#939AB7">        }</span></span>
+<span class="line"><span style="color:#939AB7">    }</span></span>
+<span class="line"><span style="color:#939AB7">}</span></span></code></pre>
+<p>The design centers on a single shared lock that governs both configuration and instance creation. <code>ConfigurePersistenceProvider</code> and <code>Instance</code> contend on the same lock, so the ordering invariant (configure before access) is enforced mechanically rather than by documentation alone. An <code>InvalidOperationException</code> at runtime makes violations immediately visible.</p>
+<p>For the credential data itself, the class relies on <code>ConcurrentDictionary</code> rather than manual locking:</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="csharp"><code><span class="line"><span style="color:#C6A0F6">private</span><span style="color:#CAD3F5"> ConcurrentDictionary</span><span style="color:#8BD5CA">&#x3C;</span><span style="color:#CAD3F5">PersonaGUID, Credential</span><span style="color:#8BD5CA">></span><span style="color:#CAD3F5"> Credentials </span><span style="color:#939AB7">{</span><span style="color:#CAD3F5"> get</span><span style="color:#939AB7">;</span><span style="color:#939AB7"> }</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#C6A0F6">public</span><span style="color:#C6A0F6"> bool</span><span style="color:#8AADF4;font-style:italic"> TryGet</span><span style="color:#939AB7">(</span><span style="color:#EED49F;font-style:italic">PersonaGUID</span><span style="color:#CAD3F5"> guid</span><span style="color:#939AB7">,</span><span style="color:#C6A0F6"> out</span><span style="color:#EED49F;font-style:italic"> Credential</span><span style="color:#939AB7">?</span><span style="color:#CAD3F5"> credential</span><span style="color:#939AB7">)</span><span style="color:#8BD5CA"> =></span></span>
+<span class="line"><span style="color:#CAD3F5">    Data</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">Credentials</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">TryGetValue</span><span style="color:#939AB7">(</span><span style="color:#CAD3F5">guid</span><span style="color:#939AB7">,</span><span style="color:#C6A0F6"> out</span><span style="color:#CAD3F5"> credential</span><span style="color:#939AB7">);</span></span></code></pre>
+<p>The guideline here is simple: use <code>ConcurrentDictionary</code> when individual operations are independent and self-contained. Use explicit locking when you need multiple operations to appear atomic, such as a read-then-write sequence where the write depends on the result of the read.</p>
+<h2 id="testing-for-thread-safety">Testing for Thread Safety</h2>
+<p>Thread safety that is not tested is thread safety that does not exist. The following patterns are designed to surface real concurrency bugs, not just verify single-threaded correctness.</p>
+<h3 id="concurrent-access-stress-tests">Concurrent Access Stress Tests</h3>
+<p>The goal is to hammer a shared resource from multiple threads simultaneously, verifying that every operation produces the correct result:</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="csharp"><code><span class="line"><span style="color:#939AB7">[</span><span style="color:#EED49F;font-style:italic">TestMethod</span><span style="color:#939AB7">]</span></span>
+<span class="line"><span style="color:#C6A0F6">public</span><span style="color:#C6A0F6"> void</span><span style="color:#8AADF4;font-style:italic"> CredentialCacheIsThreadSafeUnderConcurrentAccess</span><span style="color:#939AB7">()</span></span>
+<span class="line"><span style="color:#939AB7">{</span></span>
+<span class="line"><span style="color:#C6A0F6">    var</span><span style="color:#CAD3F5"> cache </span><span style="color:#8BD5CA">=</span><span style="color:#CAD3F5"> CredentialCache</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">Instance</span><span style="color:#939AB7">;</span></span>
+<span class="line"><span style="color:#C6A0F6">    int</span><span style="color:#CAD3F5"> numberOfThreads </span><span style="color:#8BD5CA">=</span><span style="color:#F5A97F"> 10</span><span style="color:#939AB7">;</span></span>
+<span class="line"><span style="color:#C6A0F6">    int</span><span style="color:#CAD3F5"> operationsPerThread </span><span style="color:#8BD5CA">=</span><span style="color:#F5A97F"> 100</span><span style="color:#939AB7">;</span></span>
+<span class="line"><span style="color:#EED49F;font-style:italic">    List</span><span style="color:#91D7E3">&#x3C;</span><span style="color:#EED49F;font-style:italic">Task</span><span style="color:#91D7E3">></span><span style="color:#CAD3F5"> tasks </span><span style="color:#8BD5CA">=</span><span style="color:#939AB7"> [];</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#C6A0F6">    for</span><span style="color:#939AB7"> (</span><span style="color:#C6A0F6">int</span><span style="color:#CAD3F5"> i </span><span style="color:#8BD5CA">=</span><span style="color:#F5A97F"> 0</span><span style="color:#939AB7">;</span><span style="color:#CAD3F5"> i </span><span style="color:#8BD5CA">&#x3C;</span><span style="color:#CAD3F5"> numberOfThreads</span><span style="color:#939AB7">;</span><span style="color:#CAD3F5"> i</span><span style="color:#8BD5CA">++</span><span style="color:#939AB7">)</span></span>
+<span class="line"><span style="color:#939AB7">    {</span></span>
+<span class="line"><span style="color:#CAD3F5">        tasks</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">Add</span><span style="color:#939AB7">(</span><span style="color:#CAD3F5">Task</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">Run</span><span style="color:#939AB7">(()</span><span style="color:#8BD5CA"> =></span></span>
+<span class="line"><span style="color:#939AB7">        {</span></span>
+<span class="line"><span style="color:#C6A0F6">            for</span><span style="color:#939AB7"> (</span><span style="color:#C6A0F6">int</span><span style="color:#CAD3F5"> j </span><span style="color:#8BD5CA">=</span><span style="color:#F5A97F"> 0</span><span style="color:#939AB7">;</span><span style="color:#CAD3F5"> j </span><span style="color:#8BD5CA">&#x3C;</span><span style="color:#CAD3F5"> operationsPerThread</span><span style="color:#939AB7">;</span><span style="color:#CAD3F5"> j</span><span style="color:#8BD5CA">++</span><span style="color:#939AB7">)</span></span>
+<span class="line"><span style="color:#939AB7">            {</span></span>
+<span class="line"><span style="color:#C6A0F6">                var</span><span style="color:#CAD3F5"> guid </span><span style="color:#8BD5CA">=</span><span style="color:#CAD3F5"> CredentialCache</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">CreatePersonaGUID</span><span style="color:#939AB7">();</span></span>
+<span class="line"><span style="color:#C6A0F6">                var</span><span style="color:#CAD3F5"> credential </span><span style="color:#8BD5CA">=</span><span style="color:#CAD3F5"> factory</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">Create</span><span style="color:#939AB7">();</span></span>
+<span class="line"><span style="color:#CAD3F5">                cache</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">AddOrReplace</span><span style="color:#939AB7">(</span><span style="color:#CAD3F5">guid</span><span style="color:#939AB7">,</span><span style="color:#CAD3F5"> credential</span><span style="color:#939AB7">);</span></span>
+<span class="line"><span style="color:#C6A0F6">                bool</span><span style="color:#CAD3F5"> result </span><span style="color:#8BD5CA">=</span><span style="color:#CAD3F5"> cache</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">TryGet</span><span style="color:#939AB7">(</span><span style="color:#CAD3F5">guid</span><span style="color:#939AB7">,</span><span style="color:#C6A0F6"> out</span><span style="color:#C6A0F6"> var</span><span style="color:#CAD3F5"> retrieved</span><span style="color:#939AB7">);</span></span>
+<span class="line"><span style="color:#CAD3F5">                Assert</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">IsTrue</span><span style="color:#939AB7">(</span><span style="color:#CAD3F5">result</span><span style="color:#939AB7">);</span></span>
+<span class="line"><span style="color:#CAD3F5">                Assert</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">AreEqual</span><span style="color:#939AB7">(</span><span style="color:#CAD3F5">credential</span><span style="color:#939AB7">,</span><span style="color:#CAD3F5"> retrieved</span><span style="color:#939AB7">);</span></span>
+<span class="line"><span style="color:#939AB7">            }</span></span>
+<span class="line"><span style="color:#939AB7">        }));</span></span>
+<span class="line"><span style="color:#939AB7">    }</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#CAD3F5">    Task</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">WaitAll</span><span style="color:#939AB7">([</span><span style="color:#8BD5CA">..</span><span style="color:#CAD3F5"> tasks</span><span style="color:#939AB7">]);</span></span>
+<span class="line"><span style="color:#939AB7">}</span></span></code></pre>
+<p>Ten threads each performing a hundred add-then-retrieve cycles creates a high probability of interleaving. If any synchronization is missing, the assertions will fail intermittently. That is exactly the failure mode you want your test suite to catch before production does.</p>
+<h3 id="no-overlap-verification">No-Overlap Verification</h3>
+<p>This test verifies that the overlap-prevention logic in <code>IntervalAction</code> actually works under timing pressure:</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="csharp"><code><span class="line"><span style="color:#939AB7">[</span><span style="color:#EED49F;font-style:italic">TestMethod</span><span style="color:#939AB7">]</span></span>
+<span class="line"><span style="color:#C6A0F6">public</span><span style="color:#C6A0F6"> async</span><span style="color:#EED49F;font-style:italic"> Task</span><span style="color:#8AADF4;font-style:italic"> NoOverlappingExecutions</span><span style="color:#939AB7">()</span></span>
+<span class="line"><span style="color:#939AB7">{</span></span>
+<span class="line"><span style="color:#C6A0F6">    int</span><span style="color:#CAD3F5"> executions </span><span style="color:#8BD5CA">=</span><span style="color:#F5A97F"> 0</span><span style="color:#939AB7">;</span></span>
+<span class="line"><span style="color:#C6A0F6">    var</span><span style="color:#CAD3F5"> options </span><span style="color:#8BD5CA">=</span><span style="color:#8BD5CA"> new</span><span style="color:#EED49F;font-style:italic"> IntervalActionOptions</span></span>
+<span class="line"><span style="color:#939AB7">    {</span></span>
+<span class="line"><span style="color:#CAD3F5">        PollingInterval </span><span style="color:#8BD5CA">=</span><span style="color:#CAD3F5"> TimeSpan</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">FromMilliseconds</span><span style="color:#939AB7">(</span><span style="color:#F5A97F">50</span><span style="color:#939AB7">),</span></span>
+<span class="line"><span style="color:#CAD3F5">        ActionInterval </span><span style="color:#8BD5CA">=</span><span style="color:#CAD3F5"> TimeSpan</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">FromMilliseconds</span><span style="color:#939AB7">(</span><span style="color:#F5A97F">100</span><span style="color:#939AB7">),</span></span>
+<span class="line"><span style="color:#CAD3F5">        Action </span><span style="color:#8BD5CA">=</span><span style="color:#939AB7"> ()</span><span style="color:#8BD5CA"> =></span></span>
+<span class="line"><span style="color:#939AB7">        {</span></span>
+<span class="line"><span style="color:#CAD3F5">            Interlocked</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">Increment</span><span style="color:#939AB7">(</span><span style="color:#C6A0F6">ref</span><span style="color:#CAD3F5"> executions</span><span style="color:#939AB7">);</span></span>
+<span class="line"><span style="color:#CAD3F5">            Thread</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">Sleep</span><span style="color:#939AB7">(</span><span style="color:#F5A97F">500</span><span style="color:#939AB7">);</span><span style="color:#939AB7;font-style:italic">  // Simulate slow work</span></span>
+<span class="line"><span style="color:#939AB7">        }</span></span>
+<span class="line"><span style="color:#939AB7">    };</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#C6A0F6">    var</span><span style="color:#CAD3F5"> action </span><span style="color:#8BD5CA">=</span><span style="color:#CAD3F5"> IntervalAction</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">Start</span><span style="color:#939AB7">(</span><span style="color:#CAD3F5">options</span><span style="color:#939AB7">);</span></span>
+<span class="line"><span style="color:#8BD5CA">    await</span><span style="color:#CAD3F5"> Task</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">Delay</span><span style="color:#939AB7">(</span><span style="color:#F5A97F">1200</span><span style="color:#939AB7">);</span></span>
+<span class="line"><span style="color:#CAD3F5">    action</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">Stop</span><span style="color:#939AB7">();</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#939AB7;font-style:italic">    // If overlapping occurred, executions would be much higher</span></span>
+<span class="line"><span style="color:#CAD3F5">    Assert</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">IsTrue</span><span style="color:#939AB7">(</span><span style="color:#CAD3F5">executions </span><span style="color:#8BD5CA">&#x3C;=</span><span style="color:#F5A97F"> 3</span><span style="color:#939AB7">);</span></span>
+<span class="line"><span style="color:#939AB7">}</span></span></code></pre>
+<p>The action takes 500ms but is polled every 50ms with a 100ms interval. Without overlap prevention, the system would start many concurrent executions. The assertion that <code>executions &#x3C;= 3</code> verifies that the guard is working. Note the use of <code>Interlocked.Increment</code>. A bare <code>executions++</code> would itself be a race condition, and the test would be unreliable for the exact reason it is trying to test.</p>
+<h3 id="parallel-clone-independence">Parallel Clone Independence</h3>
+<p>This test confirms that deep cloning under concurrent access produces truly independent copies:</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="csharp"><code><span class="line"><span style="color:#939AB7">[</span><span style="color:#EED49F;font-style:italic">TestMethod</span><span style="color:#939AB7">]</span></span>
+<span class="line"><span style="color:#C6A0F6">public</span><span style="color:#C6A0F6"> void</span><span style="color:#8AADF4;font-style:italic"> ConcurrentDeepClone_ProducesIndependentCopies</span><span style="color:#939AB7">()</span></span>
+<span class="line"><span style="color:#939AB7">{</span></span>
+<span class="line"><span style="color:#C6A0F6">    var</span><span style="color:#CAD3F5"> original </span><span style="color:#8BD5CA">=</span><span style="color:#8BD5CA"> new</span><span style="color:#EED49F;font-style:italic"> ComplexObject</span><span style="color:#939AB7"> {</span><span style="color:#CAD3F5"> Id </span><span style="color:#8BD5CA">=</span><span style="color:#F5A97F"> 1</span><span style="color:#939AB7">,</span><span style="color:#CAD3F5"> Name </span><span style="color:#8BD5CA">=</span><span style="color:#A6DA95"> "Parent"</span><span style="color:#939AB7"> };</span></span>
+<span class="line"><span style="color:#EED49F;font-style:italic">    ConcurrentBag</span><span style="color:#91D7E3">&#x3C;</span><span style="color:#EED49F;font-style:italic">ComplexObject</span><span style="color:#91D7E3">></span><span style="color:#CAD3F5"> results </span><span style="color:#8BD5CA">=</span><span style="color:#939AB7"> [];</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#CAD3F5">    Parallel</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">For</span><span style="color:#939AB7">(</span><span style="color:#F5A97F">0</span><span style="color:#939AB7">,</span><span style="color:#F5A97F"> 100</span><span style="color:#939AB7">,</span><span style="color:#CAD3F5"> _ </span><span style="color:#8BD5CA">=></span></span>
+<span class="line"><span style="color:#939AB7">    {</span></span>
+<span class="line"><span style="color:#C6A0F6">        var</span><span style="color:#CAD3F5"> clone </span><span style="color:#8BD5CA">=</span><span style="color:#CAD3F5"> original</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">DeepClone</span><span style="color:#939AB7">();</span></span>
+<span class="line"><span style="color:#CAD3F5">        results</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">Add</span><span style="color:#939AB7">(</span><span style="color:#CAD3F5">clone</span><span style="color:#939AB7">);</span></span>
+<span class="line"><span style="color:#939AB7">    });</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#CAD3F5">    Assert</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">AreEqual</span><span style="color:#939AB7">(</span><span style="color:#F5A97F">100</span><span style="color:#939AB7">,</span><span style="color:#CAD3F5"> results</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">Count</span><span style="color:#939AB7">);</span></span>
+<span class="line"><span style="color:#C6A0F6">    foreach</span><span style="color:#939AB7"> (</span><span style="color:#C6A0F6">var</span><span style="color:#CAD3F5"> clone </span><span style="color:#C6A0F6">in</span><span style="color:#CAD3F5"> results</span><span style="color:#939AB7">)</span></span>
+<span class="line"><span style="color:#939AB7">    {</span></span>
+<span class="line"><span style="color:#CAD3F5">        clone</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">Id </span><span style="color:#8BD5CA">=</span><span style="color:#F5A97F"> 999</span><span style="color:#939AB7">;</span><span style="color:#939AB7;font-style:italic">  // Mutate clone</span></span>
+<span class="line"><span style="color:#939AB7">    }</span></span>
+<span class="line"><span style="color:#CAD3F5">    Assert</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">AreEqual</span><span style="color:#939AB7">(</span><span style="color:#F5A97F">1</span><span style="color:#939AB7">,</span><span style="color:#CAD3F5"> original</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">Id</span><span style="color:#939AB7">);</span><span style="color:#939AB7;font-style:italic">  // Original unchanged</span></span>
+<span class="line"><span style="color:#939AB7">}</span></span></code></pre>
+<p><code>ConcurrentBag&#x3C;T></code> is the appropriate collection here because it is optimized for scenarios where threads both add and consume items, and it handles concurrent additions without external locking. The test mutates every clone and then verifies the original is untouched, confirming true value independence.</p>
+<h2 id="summary-of-patterns">Summary of Patterns</h2>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Pattern</th><th>When to Use</th><th>Key Type</th></tr></thead><tbody><tr><td>Lock as parameter</td><td>Caller needs to coordinate multiple operations</td><td><code>object</code> + <code>lock</code></td></tr><tr><td>Thread dispatch queue</td><td>Operations must run on a specific thread</td><td><code>ConcurrentQueue&#x3C;Task></code></td></tr><tr><td>Overlap prevention</td><td>Periodic actions that should not stack</td><td><code>Task</code> null-check + <code>Lock</code></td></tr><tr><td>ReaderWriterLockSlim</td><td>Many readers, few writers</td><td><code>ReaderWriterLockSlim</code></td></tr><tr><td>Lock (.NET 9+)</td><td>General-purpose mutual exclusion</td><td><code>Lock</code></td></tr><tr><td>Thread-safe singleton</td><td>Lazy initialization with pre-configuration</td><td><code>lock</code> + null check</td></tr><tr><td>Interlocked</td><td>Simple counters and flags</td><td><code>Interlocked.Increment</code></td></tr></tbody></table>
+<p>The common thread across all of these patterns is <strong>making concurrency visible</strong>. Lock parameters in method signatures, thread ID checks that throw on violation, naming conventions that call out synchronization requirements. These all resist the natural tendency for threading concerns to become invisible and, consequently, broken. When concurrency is explicit in the API surface, it becomes something the team reasons about deliberately rather than something that fails silently under load.</p>
+<h2 id="references">References</h2>
+<ul>
+<li><a href="https://github.com/ktsu-dev/Invoker">ktsu.dev Invoker library</a></li>
+<li><a href="https://github.com/ktsu-dev/IntervalAction">ktsu.dev IntervalAction library</a></li>
+<li><a href="https://github.com/ktsu-dev/CredentialCache">ktsu.dev CredentialCache library</a></li>
+<li><a href="https://learn.microsoft.com/en-us/dotnet/api/system.threading.lock">System.Threading.Lock (.NET 9)</a></li>
+<li><a href="https://learn.microsoft.com/en-us/dotnet/api/system.threading.readerwriterlockslim">ReaderWriterLockSlim</a></li>
+<li><a href="https://learn.microsoft.com/en-us/dotnet/api/system.collections.concurrent.concurrentdictionary-2">ConcurrentDictionary&#x3C;TKey,TValue></a></li>
+</ul> </div> </article>  </main> <footer class="site-footer" data-astro-cid-sz7xmlte> <div class="container footer-inner" data-astro-cid-sz7xmlte> <div class="footer-links" data-astro-cid-sz7xmlte> <a href="mailto:matthew.edmondson@gmail.com" data-astro-cid-sz7xmlte>Email</a> <a href="https://www.linkedin.com/in/medmondson-aus/" target="_blank" rel="noopener" data-astro-cid-sz7xmlte>LinkedIn</a> <a href="https://github.com/matt-edmondson" target="_blank" rel="noopener" data-astro-cid-sz7xmlte>GitHub</a> <a href="https://github.com/ktsu-dev" target="_blank" rel="noopener" data-astro-cid-sz7xmlte>ktsu.dev</a> </div> <p class="footer-copy" data-astro-cid-sz7xmlte>&copy; 2026 Matthew Edmondson</p> </div> </footer>  </body></html> 

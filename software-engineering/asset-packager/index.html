@@ -1,0 +1,56 @@
+<!DOCTYPE html><html lang="en"> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="description" content="Portfolio of Matthew Edmondson - Producer, Game and Software Developer"><title>Asset Packager | Matthew Edmondson</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"><style>.breadcrumb[data-astro-cid-eo3wme6m]{margin-bottom:2rem}.breadcrumb[data-astro-cid-eo3wme6m] a[data-astro-cid-eo3wme6m]{color:var(--ctp-overlay1);font-size:.9rem}.breadcrumb[data-astro-cid-eo3wme6m] a[data-astro-cid-eo3wme6m]:hover{color:var(--ctp-sapphire)}.project-content[data-astro-cid-eo3wme6m]{max-width:900px}.project-content[data-astro-cid-eo3wme6m] h1{font-size:2.5rem;margin-bottom:.3em}.project-content[data-astro-cid-eo3wme6m] h2{margin-top:2rem}.project-content[data-astro-cid-eo3wme6m] h3{margin-top:1.5rem}.project-content[data-astro-cid-eo3wme6m] figure{margin:1.5rem 0;border:1px solid var(--ctp-surface0);border-radius:8px;overflow:hidden}.project-content[data-astro-cid-eo3wme6m] figure img{border-radius:0;border:none;margin:0}.project-content[data-astro-cid-eo3wme6m] figure figcaption{padding:.5rem .75rem;background-color:var(--ctp-mantle);border-top:1px solid var(--ctp-surface0)}.project-content[data-astro-cid-eo3wme6m] img:not(figure img){margin:1.5rem 0;border:1px solid var(--ctp-surface0)}.project-content[data-astro-cid-eo3wme6m] hr{margin:2.5rem 0}@media(max-width:768px){.project-content[data-astro-cid-eo3wme6m] h1{font-size:1.8rem}}
+</style>
+<link rel="stylesheet" href="/2026/_astro/_slug_.Ccu8Iide.css"></head> <body> <header class="site-header" data-astro-cid-3ef6ksr2> <div class="container header-inner" data-astro-cid-3ef6ksr2> <a href="/2026/" class="site-title" data-astro-cid-3ef6ksr2>Matthew Edmondson</a> <nav class="site-nav" data-astro-cid-3ef6ksr2> <a href="/2026/" class="nav-link active" data-astro-cid-3ef6ksr2> Home </a><a href="/2026/about/" class="nav-link" data-astro-cid-3ef6ksr2> About </a><a href="/2026/game-development/" class="nav-link" data-astro-cid-3ef6ksr2> Games </a><a href="/2026/software-engineering/" class="nav-link active" data-astro-cid-3ef6ksr2> Software </a><a href="/2026/production/" class="nav-link" data-astro-cid-3ef6ksr2> Production </a><a href="/2026/devops/" class="nav-link" data-astro-cid-3ef6ksr2> DevOps </a><a href="/2026/3d-printing/" class="nav-link" data-astro-cid-3ef6ksr2> 3D Printing </a><a href="/2026/electronics/" class="nav-link" data-astro-cid-3ef6ksr2> Electronics </a><a href="/2026/photography/" class="nav-link" data-astro-cid-3ef6ksr2> Photography </a><a href="/2026/blog/" class="nav-link" data-astro-cid-3ef6ksr2> Blog </a> </nav> <button class="mobile-menu-btn" aria-label="Toggle menu" data-astro-cid-3ef6ksr2> <span data-astro-cid-3ef6ksr2></span><span data-astro-cid-3ef6ksr2></span><span data-astro-cid-3ef6ksr2></span> </button> </div> </header>  <script type="module">const e=document.querySelector(".mobile-menu-btn"),t=document.querySelector(".site-nav");e?.addEventListener("click",()=>t?.classList.toggle("open"));</script> <main>  <article class="project container section" data-astro-cid-eo3wme6m> <nav class="breadcrumb" data-astro-cid-eo3wme6m> <a href="/2026/software-engineering/" data-astro-cid-eo3wme6m>&larr; Software Engineering</a> </nav> <div class="project-content" data-astro-cid-eo3wme6m>  <h1 id="asset-packager">Asset Packager</h1>
+<p><strong>2011 | Asset Management Tool | C++</strong></p>
+<p>Asset Packager was a specialized tool I built to solve the performance and security problems that come with shipping thousands of loose game asset files. It combined, compressed, and optionally encrypted assets into ordered binary packages optimized for streaming, and it became a core part of the Gumball Engine’s build pipeline.</p>
+<h2 id="the-problem">The Problem</h2>
+<p>When I was building games with the Gumball Engine, asset loading was becoming a real bottleneck. A typical project had thousands of individual files (textures, models, audio clips, scripts), each requiring its own file system call to open, read, and close. On spinning hard drives, the seek time penalties alone could push load times into the tens of seconds. Beyond performance, shipping raw asset files meant anyone could trivially browse and extract game content, which was a concern for commercially released titles.</p>
+<p>The distribution story was messy too. Thousands of small files created headaches for installers, made patching complicated, and introduced platform-specific path and file system quirks. I needed a single tool that could take a directory tree of assets, pack them into a small number of large binary blobs, compress them intelligently, and optionally encrypt them, all while preserving the ability to stream assets on demand at runtime rather than loading everything into memory up front.</p>
+<h2 id="how-it-works">How It Works</h2>
+<p>The tool produced a custom binary package format built around a header, a table of contents, and a data section. Each asset entry in the table of contents stored a hash of the original filename for fast lookup, the offset and compressed/uncompressed sizes of the data, per-asset flags for compression and encryption settings, and a checksum for integrity verification.</p>
+<p>Compression was applied per-asset using whichever algorithm best suited the content type. Text-heavy assets like scripts saw compression ratios around 70%, mesh data around 60%, while already-compressed formats like OGG audio saw only modest gains. The tool supported zlib for maximum compression ratio and LZ4 for decompression speed, chosen per-asset or globally via command-line flags.</p>
+<p>For projects that needed content protection, I implemented optional AES-256 encryption with key derivation via PBKDF2. Asset names were hashed in the table of contents to prevent casual browsing, and the package included checksum-based integrity verification to detect tampering.</p>
+<h2 id="streaming-optimization">Streaming Optimization</h2>
+<p>One of the more interesting design challenges was asset ordering. The naive approach, packing files in whatever order the filesystem returns them, leaves performance on the table because it ignores how the game actually loads content. Asset Packager instead accepted a load-order manifest that let me specify priorities. High-priority assets needed during initial load were packed first for sequential reads. Lower-priority assets streamed in later. Within the same priority tier, assets were grouped by type for better cache coherence.</p>
+<p>The runtime loader in the Gumball Engine used an asynchronous streaming system built on a priority queue. Game code requested an asset by name and provided a callback. The streamer serviced requests in priority order on a background thread, decompressing and decrypting transparently before delivering the data. This approach kept load screens short and eliminated mid-gameplay hitches from synchronous file I/O.</p>
+<h2 id="performance-results">Performance Results</h2>
+<p>The difference was dramatic. For a project with around 1,000 assets, loading from loose files took approximately 4.2 seconds. Loading from a single packed file took 180 milliseconds, roughly a 23x improvement. At 10,000 assets the improvement grew to 35x, largely because the sequential read pattern eliminated seek time overhead almost entirely.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Asset Count</th><th>Loose Files</th><th>Packaged</th><th>Improvement</th></tr></thead><tbody><tr><td>100</td><td>450ms</td><td>50ms</td><td>9x</td></tr><tr><td>1,000</td><td>4,200ms</td><td>180ms</td><td>23x</td></tr><tr><td>10,000</td><td>42,000ms</td><td>1,200ms</td><td>35x</td></tr></tbody></table>
+<h2 id="pipeline-integration">Pipeline Integration</h2>
+<p>Asset Packager was designed to fit into automated build pipelines from the start. It exposed a command-line interface for integration with Makefiles, CI systems, and custom build scripts. A typical CI step ran the packager with compression enabled, then immediately ran verification to confirm package integrity before producing the build artifact.</p>
+<p>During development, a debug build mode in the Gumball Engine’s loader checked for loose files on disk before falling back to the package, enabling hot-reload workflows without requiring a repackage step on every content change.</p>
+<p>The tool also included inspection and extraction commands for debugging: listing package contents, showing detailed metadata, extracting individual assets, and validating all checksums.</p>
+<h2 id="lessons-and-legacy">Lessons and Legacy</h2>
+<p>Building Asset Packager taught me a great deal about the gap between “it works on my machine with ten test files” and “it works in production with ten thousand assets across two platforms.” Cross-platform endianness handling, support for packages larger than 4GB, differential patching for updates, and memory-efficient streaming without bloat were all challenges I had to solve along the way.</p>
+<p>The design patterns I established here (binary packaging with table-of-contents lookup, per-asset compression selection, priority-ordered streaming) carried forward directly into the Carbon Monoxide Engine’s enhanced asset pipeline and influenced how I think about data-oriented tool design in general.</p>
+<hr>
+<p><a href="../software-engineering.md">← Back to Software Engineering</a></p>  </div> </article>  </main> <footer class="site-footer" data-astro-cid-sz7xmlte> <div class="container footer-inner" data-astro-cid-sz7xmlte> <div class="footer-links" data-astro-cid-sz7xmlte> <a href="mailto:matthew.edmondson@gmail.com" data-astro-cid-sz7xmlte>Email</a> <a href="https://www.linkedin.com/in/medmondson-aus/" target="_blank" rel="noopener" data-astro-cid-sz7xmlte>LinkedIn</a> <a href="https://github.com/matt-edmondson" target="_blank" rel="noopener" data-astro-cid-sz7xmlte>GitHub</a> <a href="https://github.com/ktsu-dev" target="_blank" rel="noopener" data-astro-cid-sz7xmlte>ktsu.dev</a> </div> <p class="footer-copy" data-astro-cid-sz7xmlte>&copy; 2026 Matthew Edmondson</p> </div> </footer>  </body></html> 

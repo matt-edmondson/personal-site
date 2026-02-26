@@ -1,0 +1,164 @@
+<!DOCTYPE html><html lang="en"> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="description" content="Git branching strategies that scale with team size, from 2-person indie studios to 30+ developer teams, including binary asset workflows and the Perforce hybrid approach."><title>Branching Strategies for Game Teams: Small vs. Large | Matthew Edmondson</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"><link rel="stylesheet" href="/2026/_astro/_slug_.Ccu8Iide.css">
+<style>.breadcrumb[data-astro-cid-4sn4zg3r]{margin-bottom:2rem}.breadcrumb[data-astro-cid-4sn4zg3r] a[data-astro-cid-4sn4zg3r]{color:var(--ctp-overlay1);font-size:.9rem}.breadcrumb[data-astro-cid-4sn4zg3r] a[data-astro-cid-4sn4zg3r]:hover{color:var(--ctp-sapphire)}.post-header[data-astro-cid-4sn4zg3r]{margin-bottom:2rem}.post-meta[data-astro-cid-4sn4zg3r]{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}.post-meta[data-astro-cid-4sn4zg3r] time[data-astro-cid-4sn4zg3r]{font-size:.85rem;color:var(--ctp-overlay1);font-family:JetBrains Mono,monospace}.post-categories[data-astro-cid-4sn4zg3r]{display:flex;gap:.4rem;flex-wrap:wrap}.category-tag[data-astro-cid-4sn4zg3r]{font-size:.75rem;color:var(--ctp-rosewater);background-color:var(--ctp-surface0);padding:.15rem .6rem;border-radius:4px}.post-content[data-astro-cid-4sn4zg3r]{max-width:900px}.post-content[data-astro-cid-4sn4zg3r] h1{font-size:2.5rem;margin-bottom:.3em}.post-content[data-astro-cid-4sn4zg3r] h2{margin-top:2rem}.post-content[data-astro-cid-4sn4zg3r] h3{margin-top:1.5rem}.post-content[data-astro-cid-4sn4zg3r] figure{margin:1.5rem 0;border:1px solid var(--ctp-surface0);border-radius:8px;overflow:hidden}.post-content[data-astro-cid-4sn4zg3r] figure img{border-radius:0;border:none;margin:0}.post-content[data-astro-cid-4sn4zg3r] figure figcaption{padding:.5rem .75rem;background-color:var(--ctp-mantle);border-top:1px solid var(--ctp-surface0)}.post-content[data-astro-cid-4sn4zg3r] img:not(figure img){margin:1.5rem 0;border:1px solid var(--ctp-surface0)}.post-content[data-astro-cid-4sn4zg3r] hr{margin:2.5rem 0}@media(max-width:768px){.post-content[data-astro-cid-4sn4zg3r] h1{font-size:1.8rem}}
+</style></head> <body> <header class="site-header" data-astro-cid-3ef6ksr2> <div class="container header-inner" data-astro-cid-3ef6ksr2> <a href="/2026/" class="site-title" data-astro-cid-3ef6ksr2>Matthew Edmondson</a> <nav class="site-nav" data-astro-cid-3ef6ksr2> <a href="/2026/" class="nav-link active" data-astro-cid-3ef6ksr2> Home </a><a href="/2026/about/" class="nav-link" data-astro-cid-3ef6ksr2> About </a><a href="/2026/game-development/" class="nav-link" data-astro-cid-3ef6ksr2> Games </a><a href="/2026/software-engineering/" class="nav-link" data-astro-cid-3ef6ksr2> Software </a><a href="/2026/production/" class="nav-link" data-astro-cid-3ef6ksr2> Production </a><a href="/2026/devops/" class="nav-link" data-astro-cid-3ef6ksr2> DevOps </a><a href="/2026/3d-printing/" class="nav-link" data-astro-cid-3ef6ksr2> 3D Printing </a><a href="/2026/electronics/" class="nav-link" data-astro-cid-3ef6ksr2> Electronics </a><a href="/2026/photography/" class="nav-link" data-astro-cid-3ef6ksr2> Photography </a><a href="/2026/blog/" class="nav-link active" data-astro-cid-3ef6ksr2> Blog </a> </nav> <button class="mobile-menu-btn" aria-label="Toggle menu" data-astro-cid-3ef6ksr2> <span data-astro-cid-3ef6ksr2></span><span data-astro-cid-3ef6ksr2></span><span data-astro-cid-3ef6ksr2></span> </button> </div> </header>  <script type="module">const e=document.querySelector(".mobile-menu-btn"),t=document.querySelector(".site-nav");e?.addEventListener("click",()=>t?.classList.toggle("open"));</script> <main>  <article class="blog-post container section" data-astro-cid-4sn4zg3r> <nav class="breadcrumb" data-astro-cid-4sn4zg3r> <a href="/2026/blog/" data-astro-cid-4sn4zg3r>&larr; Blog</a> </nav> <div class="post-header" data-astro-cid-4sn4zg3r> <div class="post-meta" data-astro-cid-4sn4zg3r> <time datetime="2026-02-08" data-astro-cid-4sn4zg3r>February 8, 2026</time> <div class="post-categories" data-astro-cid-4sn4zg3r> <span class="category-tag" data-astro-cid-4sn4zg3r>Development</span><span class="category-tag" data-astro-cid-4sn4zg3r>Game Development</span><span class="category-tag" data-astro-cid-4sn4zg3r>DevOps</span> </div> </div> </div> <div class="post-content" data-astro-cid-4sn4zg3r> <h1 id="branching-strategies-for-game-teams-small-vs-large">Branching Strategies for Game Teams: Small vs. Large</h1>
+<p>The branching strategy that serves a three-person indie team well will actively harm a thirty-person studio. Game development introduces constraints that most branching guides ignore entirely: binary assets that cannot be merged, non-technical team members who need straightforward workflows, and repositories that routinely grow to hundreds of gigabytes.</p>
+<p>Having worked on game teams ranging from small indie groups to larger studio setups, I’ve found that the right branching strategy depends almost entirely on team size and the ratio of binary to text content. This post presents the branching strategies I’ve seen work at four distinct team scales, along with the binary asset coordination workflows that make Git viable for game projects at each level.</p>
+<h2 id="small-teams-2-5-developers">Small Teams (2-5 Developers)</h2>
+<p>At this scale, coordination happens through conversation. The branching strategy should be as simple as possible.</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>main ─────────────────────────────────────→ (releases)</span></span>
+<span class="line"><span>  │</span></span>
+<span class="line"><span>  └── development ────────────────────────→ (integration)</span></span>
+<span class="line"><span>        ├── feature/player-movement ──┘</span></span>
+<span class="line"><span>        ├── feature/inventory-ui ─────┘</span></span>
+<span class="line"><span>        └── feature/enemy-ai ─────────┘</span></span></code></pre>
+<p><strong>Rules:</strong></p>
+<ul>
+<li><code>main</code> is always in a releasable state.</li>
+<li><code>development</code> serves as the integration branch where features land first.</li>
+<li>Feature branches are short-lived, measured in days, not weeks.</li>
+<li>Hotfixes branch directly from <code>main</code> and merge back into both <code>main</code> and <code>development</code>.</li>
+</ul>
+<p><strong>Why it works.</strong> Everyone on the team has direct visibility into what everyone else is working on. Conflicts are rare because the team is small enough to naturally avoid overlapping changes. The overhead of a more elaborate strategy simply is not justified at this scale.</p>
+<p><strong>When to upgrade.</strong> When features begin conflicting regularly, or when you bring on non-engineering disciplines (art, design, audio) who need their own integration space.</p>
+<h2 id="medium-teams-6-15-developers">Medium Teams (6-15 Developers)</h2>
+<p>At this scale, distinct disciplines typically emerge. Engineers and artists, at minimum, are working in parallel and need separate integration spaces to avoid blocking one another.</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>main</span></span>
+<span class="line"><span>  └── development</span></span>
+<span class="line"><span>        ├── art ─────────────────────────→ (art integration)</span></span>
+<span class="line"><span>        │     ├── feature/character-model</span></span>
+<span class="line"><span>        │     ├── feature/environment-textures</span></span>
+<span class="line"><span>        │     └── feature/ui-sprites</span></span>
+<span class="line"><span>        │</span></span>
+<span class="line"><span>        └── tech ────────────────────────→ (engineering integration)</span></span>
+<span class="line"><span>              ├── feature/gameplay-movement</span></span>
+<span class="line"><span>              ├── feature/combat-system</span></span>
+<span class="line"><span>              └── feature/save-system</span></span></code></pre>
+<p><strong>Rules:</strong></p>
+<ul>
+<li><code>art</code> and <code>tech</code> branches handle integration within their respective disciplines first.</li>
+<li>Cross-discipline integration occurs at the <code>development</code> level.</li>
+<li>Artists rarely need to modify code, and engineers rarely need to modify assets. The branches reflect this natural boundary.</li>
+<li>Merges from discipline branches into <code>development</code> happen on a weekly cadence.</li>
+</ul>
+<p><strong>Why it works.</strong> Artists and engineers stop blocking each other. A broken shader experiment in <code>tech</code> does not prevent the art team from committing new textures. Integration issues surface at the <code>development</code> merge, a controlled and scheduled event, rather than erupting unpredictably within individual feature branches.</p>
+<p><strong>The key insight.</strong> Separate integration branches by <em>conflict domain</em>, not by organizational chart. If two groups rarely modify the same files, they can and should work independently.</p>
+<h2 id="large-teams-15-30-developers">Large Teams (15-30 Developers)</h2>
+<p>At this scale, even individual disciplines need further subdivision:</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>main</span></span>
+<span class="line"><span>  └── development</span></span>
+<span class="line"><span>        ├── art/characters ───────────→ (character art)</span></span>
+<span class="line"><span>        ├── art/environments ─────────→ (environment art)</span></span>
+<span class="line"><span>        ├── art/vfx ──────────────────→ (visual effects)</span></span>
+<span class="line"><span>        ├── tech/gameplay ────────────→ (gameplay engineering)</span></span>
+<span class="line"><span>        ├── tech/ui ──────────────────→ (UI engineering)</span></span>
+<span class="line"><span>        ├── tech/audio ───────────────→ (audio engineering)</span></span>
+<span class="line"><span>        └── tech/tools ───────────────→ (tools/pipeline)</span></span></code></pre>
+<p><strong>Rules:</strong></p>
+<ul>
+<li>Each sub-team maintains its own integration branch.</li>
+<li>Merges to <code>development</code> occur on a defined schedule, daily or every other day.</li>
+<li>A designated integration lead handles cross-team merges, resolving conflicts that span discipline boundaries.</li>
+<li>Automated forward-merging (see <a href="automated-forward-merge-game-studio-git-strategy.md">the forward-merge post</a>) keeps branches synchronized and surfaces conflicts early.</li>
+</ul>
+<p><strong>Why it works.</strong> Sub-teams operate semi-independently. The character art team can iterate rapidly without worrying about environment art changes breaking their content. Integration happens at a controlled, predictable cadence rather than as an unpredictable interruption.</p>
+<h2 id="very-large-teams-30-developers-the-hybrid-approach">Very Large Teams (30+ Developers): The Hybrid Approach</h2>
+<p>Beyond thirty developers with heavy binary asset workloads, pure Git begins to strain under the weight. The practical answer at this scale is often a hybrid architecture:</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>┌─────────────────────┐     ┌──────────────────────┐</span></span>
+<span class="line"><span>│   Perforce (P4V)    │     │     Git (GitHub)      │</span></span>
+<span class="line"><span>│                     │     │                       │</span></span>
+<span class="line"><span>│  Binary Assets      │────→│  Source Code          │</span></span>
+<span class="line"><span>│  - Textures         │     │  - C++ / Blueprints   │</span></span>
+<span class="line"><span>│  - Models           │     │  - Build scripts      │</span></span>
+<span class="line"><span>│  - Audio            │     │  - Configuration      │</span></span>
+<span class="line"><span>│  - Animations       │     │  - Documentation      │</span></span>
+<span class="line"><span>│                     │     │                       │</span></span>
+<span class="line"><span>│  Native locking     │     │  Branching &#x26; merging  │</span></span>
+<span class="line"><span>│  Efficient binary   │     │  Code review (PRs)    │</span></span>
+<span class="line"><span>│  handling           │     │  CI/CD integration    │</span></span>
+<span class="line"><span>└─────────────────────┘     └──────────────────────┘</span></span></code></pre>
+<p><strong>When to go hybrid:</strong></p>
+<ul>
+<li>The repository exceeds 100GB of binary assets.</li>
+<li>Git LFS performance degrades noticeably with thousands of locked files.</li>
+<li>A significant portion of the team consists of artists who have no interest in learning Git.</li>
+<li>Perforce’s native file locking is genuinely superior for binary-only workflows.</li>
+</ul>
+<p><strong>When to stay pure Git:</strong></p>
+<ul>
+<li>Your team is willing and able to learn Git LFS locking workflows.</li>
+<li>Your CI/CD infrastructure is built around Git: GitHub Actions, Azure DevOps, or similar.</li>
+<li>You prefer a single source of truth over maintaining two parallel systems.</li>
+</ul>
+<h2 id="binary-asset-coordination">Binary Asset Coordination</h2>
+<p>Regardless of team size, binary assets require explicit coordination because they cannot be text-merged. The following workflow applies universally.</p>
+<h3 id="the-locking-protocol">The Locking Protocol</h3>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>Developer A:</span></span>
+<span class="line"><span>  1. git lfs locks                              # Check what's locked</span></span>
+<span class="line"><span>  2. git lfs lock Content/Characters/Hero.uasset # Claim the file</span></span>
+<span class="line"><span>  3. [Edit in Unreal Engine]</span></span>
+<span class="line"><span>  4. git add &#x26;&#x26; git commit &#x26;&#x26; git push</span></span>
+<span class="line"><span>  5. git lfs unlock Content/Characters/Hero.uasset</span></span>
+<span class="line"><span>  6. [Slack notification: "Hero.uasset unlocked"]</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>Developer B (wants same file):</span></span>
+<span class="line"><span>  1. git lfs locks                              # Sees Hero.uasset is locked</span></span>
+<span class="line"><span>  2. [Coordinates with Developer A or works on something else]</span></span></code></pre>
+<h3 id="reducing-lock-contention">Reducing Lock Contention</h3>
+<p>The most effective way to manage binary locking is to need it less often:</p>
+<ol>
+<li><strong>Decompose assets.</strong> One Blueprint per actor, not one monolithic Blueprint per system.</li>
+<li><strong>Use sub-levels.</strong> Split world content across multiple level files so environment artists are not competing for the same file.</li>
+<li><strong>Split data tables.</strong> Organize them by category rather than consolidating into a single large table.</li>
+<li><strong>Keep Blueprints thin.</strong> Implement business logic in C++, which is mergeable. Reserve Blueprints for visual wiring and configuration, which requires locking.</li>
+</ol>
+<h3 id="performance-tips-for-large-repositories">Performance Tips for Large Repositories</h3>
+<p>Artists working with large repositories benefit substantially from shallow clones and selective LFS pulls:</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#939AB7;font-style:italic"># Shallow clone — limited history, dramatically faster initial setup</span></span>
+<span class="line"><span style="color:#8AADF4;font-style:italic">git</span><span style="color:#A6DA95"> clone</span><span style="color:#A6DA95"> --depth=1</span><span style="color:#A6DA95"> https://github.com/studio/game.git</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#939AB7;font-style:italic"># Only pull LFS files you actually need</span></span>
+<span class="line"><span style="color:#8AADF4;font-style:italic">git</span><span style="color:#A6DA95"> lfs</span><span style="color:#A6DA95"> pull</span><span style="color:#A6DA95"> --include="Content/Characters/*"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#939AB7;font-style:italic"># Prune old LFS files to reclaim disk space</span></span>
+<span class="line"><span style="color:#8AADF4;font-style:italic">git</span><span style="color:#A6DA95"> lfs</span><span style="color:#A6DA95"> prune</span></span></code></pre>
+<p>This distinction matters most during onboarding. A full clone of a 200GB Unreal project can take hours. A shallow clone with selective LFS pulls takes minutes, getting a new team member productive on the same day they join.</p>
+<h2 id="choosing-your-strategy">Choosing Your Strategy</h2>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Team Size</th><th>Strategy</th><th>Key Feature</th></tr></thead><tbody><tr><td>2-5</td><td>Simple feature branches</td><td>Minimal overhead</td></tr><tr><td>6-15</td><td>Discipline branches (art/tech)</td><td>Isolation by conflict domain</td></tr><tr><td>15-30</td><td>Sub-team branches + automation</td><td>Scheduled integration + forward-merge</td></tr><tr><td>30+</td><td>Hybrid Git + Perforce</td><td>Right tool for each file type</td></tr></tbody></table>
+<p>The guiding principle I follow is this: <strong>add complexity only when simpler approaches break down</strong>. Start with the simplest strategy that could plausibly work for your team. Upgrade when you feel the pain, not before. Every layer of branching overhead you add is a layer that every developer on your team must understand and follow correctly.</p>
+<h2 id="references">References</h2>
+<ul>
+<li><a href="https://git-lfs.com/">Git LFS</a></li>
+<li><a href="https://www.perforce.com/products/helix-core">Perforce Helix Core</a></li>
+<li><a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/using-perforce-as-source-control-for-unreal-engine">Unreal Engine Source Control</a></li>
+<li><a href="https://nvie.com/posts/a-successful-git-branching-model/">Git Branching Models</a></li>
+</ul> </div> </article>  </main> <footer class="site-footer" data-astro-cid-sz7xmlte> <div class="container footer-inner" data-astro-cid-sz7xmlte> <div class="footer-links" data-astro-cid-sz7xmlte> <a href="mailto:matthew.edmondson@gmail.com" data-astro-cid-sz7xmlte>Email</a> <a href="https://www.linkedin.com/in/medmondson-aus/" target="_blank" rel="noopener" data-astro-cid-sz7xmlte>LinkedIn</a> <a href="https://github.com/matt-edmondson" target="_blank" rel="noopener" data-astro-cid-sz7xmlte>GitHub</a> <a href="https://github.com/ktsu-dev" target="_blank" rel="noopener" data-astro-cid-sz7xmlte>ktsu.dev</a> </div> <p class="footer-copy" data-astro-cid-sz7xmlte>&copy; 2026 Matthew Edmondson</p> </div> </footer>  </body></html> 

@@ -1,0 +1,256 @@
+<!DOCTYPE html><html lang="en"> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="description" content="A deep dive into debugging a cryptic .NET restore error that reveals a fundamental design flaw in MSBuild's GUID-based project identity system and its impact on modern development workflows."><title>Debugging the Mysterious &#39;Unable to find a project to restore&#39; Error in .NET | Matthew Edmondson</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"><link rel="stylesheet" href="/2026/_astro/_slug_.Ccu8Iide.css">
+<style>.breadcrumb[data-astro-cid-4sn4zg3r]{margin-bottom:2rem}.breadcrumb[data-astro-cid-4sn4zg3r] a[data-astro-cid-4sn4zg3r]{color:var(--ctp-overlay1);font-size:.9rem}.breadcrumb[data-astro-cid-4sn4zg3r] a[data-astro-cid-4sn4zg3r]:hover{color:var(--ctp-sapphire)}.post-header[data-astro-cid-4sn4zg3r]{margin-bottom:2rem}.post-meta[data-astro-cid-4sn4zg3r]{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}.post-meta[data-astro-cid-4sn4zg3r] time[data-astro-cid-4sn4zg3r]{font-size:.85rem;color:var(--ctp-overlay1);font-family:JetBrains Mono,monospace}.post-categories[data-astro-cid-4sn4zg3r]{display:flex;gap:.4rem;flex-wrap:wrap}.category-tag[data-astro-cid-4sn4zg3r]{font-size:.75rem;color:var(--ctp-rosewater);background-color:var(--ctp-surface0);padding:.15rem .6rem;border-radius:4px}.post-content[data-astro-cid-4sn4zg3r]{max-width:900px}.post-content[data-astro-cid-4sn4zg3r] h1{font-size:2.5rem;margin-bottom:.3em}.post-content[data-astro-cid-4sn4zg3r] h2{margin-top:2rem}.post-content[data-astro-cid-4sn4zg3r] h3{margin-top:1.5rem}.post-content[data-astro-cid-4sn4zg3r] figure{margin:1.5rem 0;border:1px solid var(--ctp-surface0);border-radius:8px;overflow:hidden}.post-content[data-astro-cid-4sn4zg3r] figure img{border-radius:0;border:none;margin:0}.post-content[data-astro-cid-4sn4zg3r] figure figcaption{padding:.5rem .75rem;background-color:var(--ctp-mantle);border-top:1px solid var(--ctp-surface0)}.post-content[data-astro-cid-4sn4zg3r] img:not(figure img){margin:1.5rem 0;border:1px solid var(--ctp-surface0)}.post-content[data-astro-cid-4sn4zg3r] hr{margin:2.5rem 0}@media(max-width:768px){.post-content[data-astro-cid-4sn4zg3r] h1{font-size:1.8rem}}
+</style></head> <body> <header class="site-header" data-astro-cid-3ef6ksr2> <div class="container header-inner" data-astro-cid-3ef6ksr2> <a href="/2026/" class="site-title" data-astro-cid-3ef6ksr2>Matthew Edmondson</a> <nav class="site-nav" data-astro-cid-3ef6ksr2> <a href="/2026/" class="nav-link active" data-astro-cid-3ef6ksr2> Home </a><a href="/2026/about/" class="nav-link" data-astro-cid-3ef6ksr2> About </a><a href="/2026/game-development/" class="nav-link" data-astro-cid-3ef6ksr2> Games </a><a href="/2026/software-engineering/" class="nav-link" data-astro-cid-3ef6ksr2> Software </a><a href="/2026/production/" class="nav-link" data-astro-cid-3ef6ksr2> Production </a><a href="/2026/devops/" class="nav-link" data-astro-cid-3ef6ksr2> DevOps </a><a href="/2026/3d-printing/" class="nav-link" data-astro-cid-3ef6ksr2> 3D Printing </a><a href="/2026/electronics/" class="nav-link" data-astro-cid-3ef6ksr2> Electronics </a><a href="/2026/photography/" class="nav-link" data-astro-cid-3ef6ksr2> Photography </a><a href="/2026/blog/" class="nav-link active" data-astro-cid-3ef6ksr2> Blog </a> </nav> <button class="mobile-menu-btn" aria-label="Toggle menu" data-astro-cid-3ef6ksr2> <span data-astro-cid-3ef6ksr2></span><span data-astro-cid-3ef6ksr2></span><span data-astro-cid-3ef6ksr2></span> </button> </div> </header>  <script type="module">const e=document.querySelector(".mobile-menu-btn"),t=document.querySelector(".site-nav");e?.addEventListener("click",()=>t?.classList.toggle("open"));</script> <main>  <article class="blog-post container section" data-astro-cid-4sn4zg3r> <nav class="breadcrumb" data-astro-cid-4sn4zg3r> <a href="/2026/blog/" data-astro-cid-4sn4zg3r>&larr; Blog</a> </nav> <div class="post-header" data-astro-cid-4sn4zg3r> <div class="post-meta" data-astro-cid-4sn4zg3r> <time datetime="2025-06-14" data-astro-cid-4sn4zg3r>June 14, 2025</time> <div class="post-categories" data-astro-cid-4sn4zg3r> <span class="category-tag" data-astro-cid-4sn4zg3r>Development</span><span class="category-tag" data-astro-cid-4sn4zg3r>Debugging</span><span class="category-tag" data-astro-cid-4sn4zg3r>Architecture</span> </div> </div> </div> <div class="post-content" data-astro-cid-4sn4zg3r> <h1 id="debugging-the-mysterious-unable-to-find-a-project-to-restore-error-in-net">Debugging the Mysterious “Unable to find a project to restore” Error in .NET</h1>
+<p>Not long ago, I ran into one of those .NET errors that appears simple on the surface but conceals a surprisingly deep web of potential causes. The error message itself was disarmingly brief:</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>Unable to find a project to restore!</span></span></code></pre>
+<p>What made the situation genuinely puzzling was that everything appeared to be correctly configured. My solution file was valid, my project files existed at their expected paths, and the directory structure was sound. Yet <code>dotnet restore</code> kept failing with this cryptic message.</p>
+<p>What followed was an extended debugging session that led me from routine troubleshooting into a fundamental architectural issue in how MSBuild identifies projects, one that affects any developer who uses Git worktrees, repository forks, or templates.</p>
+<h2 id="part-1-the-investigation">Part 1: The Investigation</h2>
+<h3 id="initial-symptoms">Initial Symptoms</h3>
+<p>My project setup was straightforward:</p>
+<ul>
+<li>A solution containing two projects: <code>UndoRedo.Core</code> and <code>UndoRedo.Test</code></li>
+<li>Custom MSBuild SDKs for centralized configuration</li>
+<li>Centralized package management via <code>Directory.Packages.props</code></li>
+<li>An identical configuration working flawlessly across dozens of other solutions</li>
+</ul>
+<p>The error surfaced specifically during <code>dotnet restore</code> at the solution level. Restoring individual projects worked without issue.</p>
+<h3 id="ruling-out-the-obvious">Ruling Out the Obvious</h3>
+<p>My first instinct was to verify the fundamentals:</p>
+<ol>
+<li><strong>Directory structure</strong>: was I running the command from the correct location?</li>
+<li><strong>Project file existence</strong>: were the <code>.csproj</code> files actually present on disk?</li>
+<li><strong>Solution file integrity</strong>: was the <code>.sln</code> file well-formed?</li>
+</ol>
+<p>A quick PowerShell check confirmed everything was in order:</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="powershell"><code><span class="line"><span style="color:#8AADF4;font-style:italic">Get-ChildItem</span><span style="color:#8BD5CA"> -</span><span style="color:#CAD3F5">Path </span><span style="color:#8BD5CA">.</span><span style="color:#8BD5CA"> -</span><span style="color:#CAD3F5">Recurse </span><span style="color:#8BD5CA">-</span><span style="color:#CAD3F5">Include </span><span style="color:#8BD5CA">*</span><span style="color:#CAD3F5">.csproj</span><span style="color:#8BD5CA">,</span><span style="color:#8BD5CA"> *</span><span style="color:#CAD3F5">.sln </span><span style="color:#8BD5CA">|</span><span style="color:#8AADF4;font-style:italic"> Select-Object</span><span style="color:#CAD3F5"> FullName</span></span></code></pre>
+<p>All files were present and accounted for:</p>
+<ul>
+<li><code>UndoRedo.Core\UndoRedo.Core.csproj</code></li>
+<li><code>UndoRedo.Test\UndoRedo.Test.csproj</code></li>
+<li><code>UndoRedo.sln</code></li>
+</ul>
+<p>Running <code>dotnet sln list</code> further confirmed that both projects were properly referenced in the solution.</p>
+<h3 id="investigating-non-standard-configuration">Investigating Non-Standard Configuration</h3>
+<p>With the basics eliminated, I turned my attention to the non-standard parts of my setup. I use custom MSBuild SDKs and centralized package management across all my projects, and while both are well-supported features, investigating anything non-standard is sound debugging practice.</p>
+<p>My <code>global.json</code> defined custom SDK versions:</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="json"><code><span class="line"><span style="color:#939AB7">{</span></span>
+<span class="line"><span style="color:#939AB7">  "</span><span style="color:#8AADF4">sdk</span><span style="color:#939AB7">"</span><span style="color:#939AB7">:</span><span style="color:#939AB7"> {</span></span>
+<span class="line"><span style="color:#939AB7">    "</span><span style="color:#8AADF4">version</span><span style="color:#939AB7">"</span><span style="color:#939AB7">:</span><span style="color:#A6DA95"> "9.0.300"</span><span style="color:#939AB7">,</span></span>
+<span class="line"><span style="color:#939AB7">    "</span><span style="color:#8AADF4">rollForward</span><span style="color:#939AB7">"</span><span style="color:#939AB7">:</span><span style="color:#A6DA95"> "latestFeature"</span></span>
+<span class="line"><span style="color:#939AB7">  },</span></span>
+<span class="line"><span style="color:#939AB7">  "</span><span style="color:#8AADF4">msbuild-sdks</span><span style="color:#939AB7">"</span><span style="color:#939AB7">:</span><span style="color:#939AB7"> {</span></span>
+<span class="line"><span style="color:#939AB7">    "</span><span style="color:#8AADF4">ktsu.Sdk</span><span style="color:#939AB7">"</span><span style="color:#939AB7">:</span><span style="color:#A6DA95"> "1.38.0"</span><span style="color:#939AB7">,</span></span>
+<span class="line"><span style="color:#939AB7">    "</span><span style="color:#8AADF4">ktsu.Sdk.Lib</span><span style="color:#939AB7">"</span><span style="color:#939AB7">:</span><span style="color:#A6DA95"> "1.38.0"</span><span style="color:#939AB7">,</span></span>
+<span class="line"><span style="color:#939AB7">    "</span><span style="color:#8AADF4">ktsu.Sdk.ConsoleApp</span><span style="color:#939AB7">"</span><span style="color:#939AB7">:</span><span style="color:#A6DA95"> "1.38.0"</span><span style="color:#939AB7">,</span></span>
+<span class="line"><span style="color:#939AB7">    "</span><span style="color:#8AADF4">ktsu.Sdk.Test</span><span style="color:#939AB7">"</span><span style="color:#939AB7">:</span><span style="color:#A6DA95"> "1.38.0"</span><span style="color:#939AB7">,</span></span>
+<span class="line"><span style="color:#939AB7">    "</span><span style="color:#8AADF4">ktsu.Sdk.ImGuiApp</span><span style="color:#939AB7">"</span><span style="color:#939AB7">:</span><span style="color:#A6DA95"> "1.38.0"</span><span style="color:#939AB7">,</span></span>
+<span class="line"><span style="color:#939AB7">    "</span><span style="color:#8AADF4">ktsu.Sdk.WinApp</span><span style="color:#939AB7">"</span><span style="color:#939AB7">:</span><span style="color:#A6DA95"> "1.38.0"</span><span style="color:#939AB7">,</span></span>
+<span class="line"><span style="color:#939AB7">    "</span><span style="color:#8AADF4">ktsu.Sdk.WinTest</span><span style="color:#939AB7">"</span><span style="color:#939AB7">:</span><span style="color:#A6DA95"> "1.38.0"</span><span style="color:#939AB7">,</span></span>
+<span class="line"><span style="color:#939AB7">    "</span><span style="color:#8AADF4">MSTest.Sdk</span><span style="color:#939AB7">"</span><span style="color:#939AB7">:</span><span style="color:#A6DA95"> "3.9.1"</span></span>
+<span class="line"><span style="color:#939AB7">  }</span></span>
+<span class="line"><span style="color:#939AB7">}</span></span></code></pre>
+<p>My project files relied on centralized SDK versioning and centralized package management:</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="xml"><code><span class="line"><span style="color:#8BD5CA">&#x3C;</span><span style="color:#8AADF4">Project</span><span style="color:#EED49F"> Sdk</span><span style="color:#CAD3F5">=</span><span style="color:#A6DA95">"ktsu.Sdk.Lib"</span><span style="color:#8BD5CA">></span></span>
+<span class="line"><span style="color:#8BD5CA">    &#x3C;</span><span style="color:#8AADF4">ItemGroup</span><span style="color:#8BD5CA">></span></span>
+<span class="line"><span style="color:#8BD5CA">        &#x3C;</span><span style="color:#8AADF4">PackageReference</span><span style="color:#EED49F"> Include</span><span style="color:#CAD3F5">=</span><span style="color:#A6DA95">"Microsoft.Extensions.DependencyInjection"</span><span style="color:#8BD5CA"> /></span></span>
+<span class="line"><span style="color:#8BD5CA">        &#x3C;</span><span style="color:#8AADF4">PackageReference</span><span style="color:#EED49F"> Include</span><span style="color:#CAD3F5">=</span><span style="color:#A6DA95">"Microsoft.Extensions.DependencyInjection.Abstractions"</span><span style="color:#8BD5CA"> /></span></span>
+<span class="line"><span style="color:#8BD5CA">    &#x3C;/</span><span style="color:#8AADF4">ItemGroup</span><span style="color:#8BD5CA">></span></span>
+<span class="line"><span style="color:#8BD5CA">&#x3C;/</span><span style="color:#8AADF4">Project</span><span style="color:#8BD5CA">></span></span></code></pre>
+<p>The <code>PackageReference</code> elements intentionally omit version numbers because those are managed centrally in <code>Directory.Packages.props</code>. This is the officially recommended approach for both centralized SDK versioning and centralized package management.</p>
+<h3 id="the-red-herring-problem">The Red Herring Problem</h3>
+<p>When I searched online for solutions, the available advice consistently pointed to my non-standard configuration as the likely culprit. Common suggestions included:</p>
+<ul>
+<li>“Specify SDK versions directly in the project file”</li>
+<li>“Custom SDKs in <code>global.json</code> are unreliable”</li>
+<li>“Use standard Microsoft SDKs instead”</li>
+<li>“Centralized package management causes restore issues”</li>
+<li>“Package references without explicit versions are problematic”</li>
+</ul>
+<p>The combination of my non-standard setup and this chorus of advice sent me down a prolonged investigation of both custom SDK resolution and centralized package management. I spent considerable time exploring these directions.</p>
+<p>However, I had one critical piece of conflicting evidence: <strong>the identical configuration was working perfectly across dozens of my other projects.</strong> The same <code>global.json</code>, the same custom SDK versions, the same centralized versioning approach, all functioning flawlessly elsewhere.</p>
+<p>This was the most important insight of the entire investigation: when debugging, trust your known-good configurations. Do not second-guess working patterns simply because they are non-standard.</p>
+<h3 id="msbuild-preprocessing-confirms-sdk-resolution">MSBuild Preprocessing Confirms SDK Resolution</h3>
+<p>To verify what MSBuild was actually seeing, I used its preprocessing feature:</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="powershell"><code><span class="line"><span style="color:#CAD3F5">dotnet msbuild </span><span style="color:#8BD5CA">-</span><span style="color:#CAD3F5">preprocess UndoRedo.Core\UndoRedo.Core.csproj </span><span style="color:#8BD5CA">></span><span style="color:#CAD3F5"> preprocess.xml</span></span></code></pre>
+<p>MSBuild was successfully resolving my custom SDK:</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>C:\Users\MatthewEdmondson\.nuget\packages\ktsu.sdk.lib\1.38.0\Sdk\Sdk.props</span></span></code></pre>
+<p>This definitively ruled out SDK resolution as the problem, which left one remaining possibility.</p>
+<h2 id="part-2-the-root-cause">Part 2: The Root Cause</h2>
+<h3 id="the-guid-duplication-hypothesis">The GUID Duplication Hypothesis</h3>
+<p>The last candidate on my list was duplicate project GUIDs. My initial theory was that MSBuild or NuGet maintained some kind of machine-wide cache keyed on project GUIDs. It seemed like the only mechanism through which GUID duplication could cause cross-solution interference.</p>
+<p>When I searched the official documentation for evidence of this theory, I found the opposite. NuGet restore caching is based on package content hashes and project asset files. MSBuild’s caching is generally project-scoped or solution-scoped. There is no mention of GUID-based machine-wide caching in any official documentation.</p>
+<p>This forced me to dig deeper.</p>
+<h3 id="the-real-culprit-build-server-state">The Real Culprit: Build Server State</h3>
+<p>The breakthrough came when I realized the issue was not about persistent disk-based caching, but about <strong>in-memory state held by long-lived build server processes</strong>.</p>
+<p>MSBuild and Visual Studio use project GUIDs to track project identities within a solution’s internal build graph. The NuGet restore cache itself keys off project file paths and inputs, not GUIDs. However, the <code>dotnet build-server</code> and Visual Studio’s MSBuild host processes keep long-lived processes running in memory to improve build performance. When two solutions contain projects with duplicate GUIDs and are built within the same server session, MSBuild’s internal dependency graph can confuse their identities.</p>
+<p>The critical problem is that <strong>developers do not opt into this behavior.</strong> Build server processes operate invisibly in the background. There is no indication that state is being shared across solutions, no warning when GUID duplication creates identity conflicts, and no straightforward way to observe what is happening.</p>
+<blockquote>
+<p><strong>Invisible Build Server Risk</strong></p>
+<p>The dotnet build server and Visual Studio’s build hosts share in-memory project system state to improve performance. When multiple solutions contain projects with the same GUID, these servers can confuse project identities, producing errors like “Unable to find a project to restore.” This happens silently, without opt-in, and without any diagnostic output. This lack of visibility and control creates real risk in standard development workflows.</p>
+<p>This is not an experimental feature. The build server processes are standard components that have been part of the .NET ecosystem for years.</p>
+</blockquote>
+<p>Project GUIDs serve several functions in MSBuild’s internal operations:</p>
+<ol>
+<li><strong>Project identity tracking</strong> within solution-level dependency graphs and build orchestration.</li>
+<li><strong>Build server state management</strong>, where long-lived processes maintain project system state in memory.</li>
+<li><strong>Dependency graph resolution</strong>, where MSBuild constructs graphs with GUID-identified nodes for project-to-project references.</li>
+<li><strong>Solution-level build coordination</strong>, where GUIDs help MSBuild coordinate builds across multiple projects.</li>
+</ol>
+<h3 id="how-duplicate-guids-manifest-as-failures">How Duplicate GUIDs Manifest as Failures</h3>
+<p>When two projects share the same GUID, several failure modes emerge in build server contexts:</p>
+<ul>
+<li><strong>Identity confusion</strong>: The build server cannot distinguish between two projects that share a GUID, causing it to associate the wrong metadata or state with a project.</li>
+<li><strong>Dependency graph corruption</strong>: The internal dependency graph becomes invalid when MSBuild encounters what it believes are duplicate entries for the same project.</li>
+<li><strong>Restore target skipping</strong>: The restore process may skip a project entirely because the build server believes it has already been processed, producing the cryptic “Unable to find a project to restore” error.</li>
+</ul>
+<h2 id="part-3-why-this-matters-beyond-my-bug">Part 3: Why This Matters Beyond My Bug</h2>
+<h3 id="common-sources-of-duplicate-guids">Common Sources of Duplicate GUIDs</h3>
+<p>Understanding how duplicate GUIDs arise reveals why this problem is far more common than it might seem:</p>
+<p><strong>Development workflow scenarios:</strong></p>
+<ul>
+<li><strong>Git worktrees</strong>: working on different branches simultaneously creates multiple directory trees with identical GUIDs</li>
+<li><strong>Repository forks</strong>: having both a fork and the upstream repository cloned on the same machine</li>
+<li><strong>Multiple clones</strong>: maintaining separate clones for development, testing, or review</li>
+<li><strong>Copy-paste project creation</strong>: using existing solutions as templates without regenerating GUIDs</li>
+</ul>
+<p><strong>Environment and tooling scenarios:</strong></p>
+<ul>
+<li><strong>Template-based generation</strong>: some tools produce projects with predictable or identical GUIDs</li>
+<li><strong>Shared build agents</strong>: CI/CD agents that build multiple solutions containing the same forked repositories</li>
+<li><strong>Backup and restore</strong>: archived projects coexisting alongside active development copies</li>
+</ul>
+<h3 id="a-fundamental-design-problem">A Fundamental Design Problem</h3>
+<p>This GUID-based project identification system represents a significant design flaw in MSBuild’s architecture. The issue is not merely technical. It is that the system is incompatible with standard, widely-recommended development practices.</p>
+<p><strong>Git worktrees are standard practice.</strong> Using worktrees to work on multiple branches simultaneously is a documented, recommended Git workflow. Yet this essential feature is fundamentally incompatible with MSBuild’s assumption that GUIDs are globally unique on a machine.</p>
+<p><strong>Repository forking is essential for open source.</strong> The entire open source ecosystem depends on developers forking repositories. A contributor who has both their fork and the upstream repository on the same machine, an entirely routine situation, risks GUID conflicts.</p>
+<p><strong>The uniqueness assumption is structurally broken.</strong> GUIDs were designed as globally unique identifiers, but MSBuild uses them in a context where global uniqueness is impossible to maintain. The moment you clone a repository, you have violated the uniqueness assumption. The moment you use a worktree, you have violated it again.</p>
+<p>The core issue is that MSBuild treats project identity as though projects exist in isolation. In practice, modern development is built on workflows that inherently duplicate project files: branching, forking, templating, and multi-repository setups. By relying on GUID-based identity in long-lived build server memory, without safeguards or diagnostic support, the system creates friction for developers who follow these standard practices.</p>
+<h3 id="the-diagnostic-difficulty">The Diagnostic Difficulty</h3>
+<p>What makes this issue particularly costly is how difficult it is to diagnose:</p>
+<p><strong>Misleading error messages.</strong> “Unable to find a project to restore” strongly suggests missing files when the actual problem is internal state confusion within the build server. Nothing in the error points toward GUID conflicts.</p>
+<p><strong>No warnings or diagnostics.</strong> MSBuild provides no indication when it encounters duplicate GUIDs across solutions. There are no log entries, no warnings, and no diagnostic flags that surface the conflict.</p>
+<p><strong>Inconsistent reproduction.</strong> Because the issue depends on build server state, timing, and the order in which solutions are built, it can appear and disappear unpredictably, making it even harder to isolate.</p>
+<p><strong>Documentation gaps.</strong> There is no official documentation warning developers that project GUID duplication can cause cross-solution build server confusion. Online searches return advice about SDK paths, NuGet configuration, and project file formatting, none of which address the actual problem.</p>
+<p>I spent significant time investigating SDK resolution, NuGet configuration, and project file integrity before arriving at the root cause. Every one of those avenues was a dead end, because the error message gave no indication that the real issue was project identity conflicts in build server memory.</p>
+<h2 id="part-4-the-solution">Part 4: The Solution</h2>
+<h3 id="detecting-guid-conflicts">Detecting GUID Conflicts</h3>
+<p>The following PowerShell script scans all solution files under a directory tree and reports any duplicate project GUIDs:</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="powershell"><code><span class="line"><span style="color:#939AB7;font-style:italic"># Find all solution files with better performance and error handling</span></span>
+<span class="line"><span style="color:#8AADF4;font-style:italic">Write-Host</span><span style="color:#A6DA95"> "Searching for solution files..."</span><span style="color:#8BD5CA"> -</span><span style="color:#CAD3F5">ForegroundColor Yellow</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#939AB7;font-style:italic"># Exclude common problematic directories and limit depth</span></span>
+<span class="line"><span style="color:#CAD3F5">$excludeDirs </span><span style="color:#8BD5CA">=</span><span style="color:#C6A0F6"> @</span><span style="color:#939AB7">(</span><span style="color:#A6DA95">'node_modules'</span><span style="color:#8BD5CA">,</span><span style="color:#A6DA95"> '.git'</span><span style="color:#8BD5CA">,</span><span style="color:#A6DA95"> 'bin'</span><span style="color:#8BD5CA">,</span><span style="color:#A6DA95"> 'obj'</span><span style="color:#8BD5CA">,</span><span style="color:#A6DA95"> '.vs'</span><span style="color:#8BD5CA">,</span><span style="color:#A6DA95"> '.vscode'</span><span style="color:#8BD5CA">,</span><span style="color:#A6DA95"> 'packages'</span><span style="color:#939AB7">)</span></span>
+<span class="line"><span style="color:#CAD3F5">$solutions </span><span style="color:#8BD5CA">=</span><span style="color:#C6A0F6"> @</span><span style="color:#939AB7">()</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#C6A0F6">try</span><span style="color:#939AB7"> {</span></span>
+<span class="line"><span style="color:#CAD3F5">    $solutions </span><span style="color:#8BD5CA">=</span><span style="color:#8AADF4;font-style:italic"> Get-ChildItem</span><span style="color:#8BD5CA"> -</span><span style="color:#CAD3F5">Path </span><span style="color:#8BD5CA">.</span><span style="color:#8BD5CA"> -</span><span style="color:#CAD3F5">Filter </span><span style="color:#A6DA95">"*.sln"</span><span style="color:#8BD5CA"> -</span><span style="color:#CAD3F5">Recurse </span><span style="color:#8BD5CA">-</span><span style="color:#CAD3F5">Depth </span><span style="color:#F5A97F">10</span><span style="color:#8BD5CA"> -</span><span style="color:#CAD3F5">ErrorAction SilentlyContinue </span><span style="color:#8BD5CA">|</span></span>
+<span class="line"><span style="color:#8AADF4;font-style:italic">        Where-Object</span><span style="color:#939AB7"> {</span></span>
+<span class="line"><span style="color:#CAD3F5">            $exclude </span><span style="color:#8BD5CA">=</span><span style="color:#CAD3F5"> $</span><span style="color:#ED8796">false</span></span>
+<span class="line"><span style="color:#C6A0F6">            foreach</span><span style="color:#939AB7"> (</span><span style="color:#CAD3F5">$dir </span><span style="color:#C6A0F6">in</span><span style="color:#CAD3F5"> $excludeDirs</span><span style="color:#939AB7">)</span><span style="color:#939AB7"> {</span></span>
+<span class="line"><span style="color:#C6A0F6">                if</span><span style="color:#939AB7"> (</span><span style="color:#CAD3F5">$_.FullName </span><span style="color:#8BD5CA">-like</span><span style="color:#A6DA95"> "*\</span><span style="color:#CAD3F5">$dir</span><span style="color:#A6DA95">\*"</span><span style="color:#939AB7">)</span><span style="color:#939AB7"> {</span></span>
+<span class="line"><span style="color:#CAD3F5">                    $exclude </span><span style="color:#8BD5CA">=</span><span style="color:#CAD3F5"> $</span><span style="color:#ED8796">true</span></span>
+<span class="line"><span style="color:#C6A0F6">                    break</span></span>
+<span class="line"><span style="color:#939AB7">                }</span></span>
+<span class="line"><span style="color:#939AB7">            }</span></span>
+<span class="line"><span style="color:#8BD5CA">            -not</span><span style="color:#CAD3F5"> $exclude</span></span>
+<span class="line"><span style="color:#939AB7">        }</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8AADF4;font-style:italic">    Write-Host</span><span style="color:#A6DA95"> "Found </span><span style="color:#939AB7">$(</span><span style="color:#CAD3F5">$solutions.Count</span><span style="color:#939AB7">)</span><span style="color:#A6DA95"> solution files"</span><span style="color:#8BD5CA"> -</span><span style="color:#CAD3F5">ForegroundColor Green</span></span>
+<span class="line"><span style="color:#939AB7">}</span><span style="color:#C6A0F6"> catch</span><span style="color:#939AB7"> {</span></span>
+<span class="line"><span style="color:#8AADF4;font-style:italic">    Write-Host</span><span style="color:#A6DA95"> "Error searching for solution files: </span><span style="color:#939AB7">$(</span><span style="color:#CAD3F5">$</span><span style="color:#A6DA95">_</span><span style="color:#CAD3F5">.Exception.Message</span><span style="color:#939AB7">)</span><span style="color:#A6DA95">"</span><span style="color:#8BD5CA"> -</span><span style="color:#CAD3F5">ForegroundColor Red</span></span>
+<span class="line"><span style="color:#C6A0F6">    return</span></span>
+<span class="line"><span style="color:#939AB7">}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#CAD3F5">$projectGuids </span><span style="color:#8BD5CA">=</span><span style="color:#C6A0F6"> @</span><span style="color:#939AB7">{}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#C6A0F6">foreach</span><span style="color:#939AB7"> (</span><span style="color:#CAD3F5">$sln </span><span style="color:#C6A0F6">in</span><span style="color:#CAD3F5"> $solutions</span><span style="color:#939AB7">)</span><span style="color:#939AB7"> {</span></span>
+<span class="line"><span style="color:#8AADF4;font-style:italic">    Write-Host</span><span style="color:#A6DA95"> "Processing: </span><span style="color:#939AB7">$(</span><span style="color:#CAD3F5">$sln.Name</span><span style="color:#939AB7">)</span><span style="color:#A6DA95">"</span><span style="color:#8BD5CA"> -</span><span style="color:#CAD3F5">ForegroundColor Cyan</span></span>
+<span class="line"><span style="color:#C6A0F6">    try</span><span style="color:#939AB7"> {</span></span>
+<span class="line"><span style="color:#CAD3F5">        $content </span><span style="color:#8BD5CA">=</span><span style="color:#8AADF4;font-style:italic"> Get-Content</span><span style="color:#CAD3F5"> $sln.FullName </span><span style="color:#8BD5CA">-</span><span style="color:#CAD3F5">ErrorAction Stop</span></span>
+<span class="line"><span style="color:#C6A0F6">        foreach</span><span style="color:#939AB7"> (</span><span style="color:#CAD3F5">$line </span><span style="color:#C6A0F6">in</span><span style="color:#CAD3F5"> $content</span><span style="color:#939AB7">)</span><span style="color:#939AB7"> {</span></span>
+<span class="line"><span style="color:#C6A0F6">            if</span><span style="color:#939AB7"> (</span><span style="color:#CAD3F5">$line </span><span style="color:#8BD5CA">-match</span><span style="color:#A6DA95"> 'Project\(".*"\)\s*=\s*".*",\s*".*",\s*"([^"]+)"'</span><span style="color:#939AB7">)</span><span style="color:#939AB7"> {</span></span>
+<span class="line"><span style="color:#CAD3F5">                $guid </span><span style="color:#8BD5CA">=</span><span style="color:#CAD3F5"> $matches</span><span style="color:#939AB7">[</span><span style="color:#F5A97F">1</span><span style="color:#939AB7">]</span></span>
+<span class="line"><span style="color:#C6A0F6">                if</span><span style="color:#939AB7"> (</span><span style="color:#8BD5CA">-not</span><span style="color:#CAD3F5"> $projectGuids.ContainsKey</span><span style="color:#939AB7">(</span><span style="color:#CAD3F5">$guid</span><span style="color:#939AB7">))</span><span style="color:#939AB7"> {</span></span>
+<span class="line"><span style="color:#CAD3F5">                    $projectGuids</span><span style="color:#939AB7">[</span><span style="color:#CAD3F5">$guid</span><span style="color:#939AB7">]</span><span style="color:#8BD5CA"> =</span><span style="color:#C6A0F6"> @</span><span style="color:#939AB7">()</span></span>
+<span class="line"><span style="color:#939AB7">                }</span></span>
+<span class="line"><span style="color:#CAD3F5">                $projectGuids</span><span style="color:#939AB7">[</span><span style="color:#CAD3F5">$guid</span><span style="color:#939AB7">]</span><span style="color:#8BD5CA"> +=</span><span style="color:#CAD3F5"> $sln.FullName</span></span>
+<span class="line"><span style="color:#939AB7">            }</span></span>
+<span class="line"><span style="color:#939AB7">        }</span></span>
+<span class="line"><span style="color:#939AB7">    }</span><span style="color:#C6A0F6"> catch</span><span style="color:#939AB7"> {</span></span>
+<span class="line"><span style="color:#8AADF4;font-style:italic">        Write-Host</span><span style="color:#A6DA95"> "  Warning: Could not read </span><span style="color:#939AB7">$(</span><span style="color:#CAD3F5">$sln.FullName</span><span style="color:#939AB7">)</span><span style="color:#A6DA95">"</span><span style="color:#8BD5CA"> -</span><span style="color:#CAD3F5">ForegroundColor Yellow</span></span>
+<span class="line"><span style="color:#939AB7">    }</span></span>
+<span class="line"><span style="color:#939AB7">}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#939AB7;font-style:italic"># Find and report duplicates</span></span>
+<span class="line"><span style="color:#CAD3F5">$duplicates </span><span style="color:#8BD5CA">=</span><span style="color:#CAD3F5"> $projectGuids.GetEnumerator</span><span style="color:#939AB7">()</span><span style="color:#8BD5CA"> |</span><span style="color:#8AADF4;font-style:italic"> Where-Object</span><span style="color:#939AB7"> {</span><span style="color:#CAD3F5"> $_.Value.Count </span><span style="color:#8BD5CA">-gt</span><span style="color:#F5A97F"> 1</span><span style="color:#939AB7"> }</span></span>
+<span class="line"><span style="color:#C6A0F6">if</span><span style="color:#939AB7"> (</span><span style="color:#CAD3F5">$duplicates</span><span style="color:#939AB7">)</span><span style="color:#939AB7"> {</span></span>
+<span class="line"><span style="color:#8AADF4;font-style:italic">    Write-Host</span><span style="color:#A6DA95"> "</span><span style="color:#F5BDE6">`n</span><span style="color:#A6DA95">Found duplicate project GUIDs:"</span><span style="color:#8BD5CA"> -</span><span style="color:#CAD3F5">ForegroundColor Red</span></span>
+<span class="line"><span style="color:#C6A0F6">    foreach</span><span style="color:#939AB7"> (</span><span style="color:#CAD3F5">$duplicate </span><span style="color:#C6A0F6">in</span><span style="color:#CAD3F5"> $duplicates</span><span style="color:#939AB7">)</span><span style="color:#939AB7"> {</span></span>
+<span class="line"><span style="color:#8AADF4;font-style:italic">        Write-Host</span><span style="color:#A6DA95"> "GUID: </span><span style="color:#939AB7">$(</span><span style="color:#CAD3F5">$duplicate.Key</span><span style="color:#939AB7">)</span><span style="color:#A6DA95">"</span><span style="color:#8BD5CA"> -</span><span style="color:#CAD3F5">ForegroundColor Yellow</span></span>
+<span class="line"><span style="color:#8AADF4;font-style:italic">        Write-Host</span><span style="color:#A6DA95"> "Found in solutions:"</span><span style="color:#8BD5CA"> -</span><span style="color:#CAD3F5">ForegroundColor White</span></span>
+<span class="line"><span style="color:#C6A0F6">        foreach</span><span style="color:#939AB7"> (</span><span style="color:#CAD3F5">$solution </span><span style="color:#C6A0F6">in</span><span style="color:#CAD3F5"> $duplicate.Value</span><span style="color:#939AB7">)</span><span style="color:#939AB7"> {</span></span>
+<span class="line"><span style="color:#8AADF4;font-style:italic">            Write-Host</span><span style="color:#A6DA95"> "  - </span><span style="color:#CAD3F5">$solution</span><span style="color:#A6DA95">"</span><span style="color:#8BD5CA"> -</span><span style="color:#CAD3F5">ForegroundColor Cyan</span></span>
+<span class="line"><span style="color:#939AB7">        }</span></span>
+<span class="line"><span style="color:#8AADF4;font-style:italic">        Write-Host</span><span style="color:#A6DA95"> ""</span></span>
+<span class="line"><span style="color:#939AB7">    }</span></span>
+<span class="line"><span style="color:#939AB7">}</span><span style="color:#C6A0F6"> else</span><span style="color:#939AB7"> {</span></span>
+<span class="line"><span style="color:#8AADF4;font-style:italic">    Write-Host</span><span style="color:#A6DA95"> "</span><span style="color:#F5BDE6">`n</span><span style="color:#A6DA95">No duplicate project GUIDs found."</span><span style="color:#8BD5CA"> -</span><span style="color:#CAD3F5">ForegroundColor Green</span></span>
+<span class="line"><span style="color:#939AB7">}</span></span></code></pre>
+<h3 id="resolving-conflicts">Resolving Conflicts</h3>
+<p>When the script identifies duplicates, the fix is to generate a new GUID:</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="powershell"><code><span class="line"><span style="color:#939AB7">[</span><span style="color:#C6A0F6">guid</span><span style="color:#939AB7">]</span><span style="color:#CAD3F5">::NewGuid</span><span style="color:#939AB7">()</span><span style="color:#CAD3F5">.ToString</span><span style="color:#939AB7">()</span><span style="color:#CAD3F5">.ToUpper</span><span style="color:#939AB7">()</span></span></code></pre>
+<p>Then replace the duplicate GUID in one of the affected solution files, and in the corresponding project file if it contains the GUID as well.</p>
+<h3 id="why-this-works">Why This Works</h3>
+<p>Assigning a unique GUID forces MSBuild and its build server processes to recognize the project as a distinct entity. This eliminates the ambiguity in the internal dependency graph and resets the project’s identity in the server’s in-memory state.</p>
+<p>This explanation accounts for all the observed symptoms:</p>
+<ul>
+<li>The solution file appeared structurally correct (it was)</li>
+<li>Individual project restores succeeded (no GUID conflict at the project level)</li>
+<li>SDK resolution worked properly (confirmed via preprocessing)</li>
+<li>Solution-level restore failed with a vague error (the build server conflated two projects)</li>
+</ul>
+<h2 id="part-5-lessons-and-recommendations">Part 5: Lessons and Recommendations</h2>
+<h3 id="key-takeaways">Key Takeaways</h3>
+<ol>
+<li>
+<p><strong>Trust your known-good configurations.</strong> When a setup works across dozens of projects and fails in one, the problem is almost certainly specific to that instance rather than a fundamental flaw in the shared approach.</p>
+</li>
+<li>
+<p><strong>MSBuild preprocessing is a powerful diagnostic tool.</strong> Running <code>dotnet msbuild -preprocess</code> quickly confirms whether SDK resolution is working, which eliminates an entire category of potential causes.</p>
+</li>
+<li>
+<p><strong>Test at multiple scopes.</strong> Comparing <code>dotnet restore</code> on individual <code>.csproj</code> files versus the entire <code>.sln</code> helps narrow down where the failure actually occurs.</p>
+</li>
+<li>
+<p><strong>Build server state is a hidden variable.</strong> Understanding how <code>dotnet build-server</code> and Visual Studio’s design-time builds maintain state is essential context for debugging restore and build failures.</p>
+</li>
+<li>
+<p><strong>GUID conflicts are real and under-documented.</strong> Project GUID duplication causes genuine build system failures, particularly in the context of long-lived build server processes.</p>
+</li>
+</ol>
+<h3 id="debugging-checklist">Debugging Checklist</h3>
+<p>When encountering “Unable to find a project to restore”:</p>
+<ol>
+<li>Verify basic file structure and project locations</li>
+<li>Check <code>global.json</code> SDK configurations</li>
+<li>Validate custom SDK availability via NuGet sources</li>
+<li>Use MSBuild preprocessing to confirm SDK resolution</li>
+<li>Test individual project restore versus solution restore</li>
+<li>Check for duplicate project GUIDs across all solution files</li>
+<li>Shut down build servers with <code>dotnet build-server shutdown</code></li>
+<li>Clear all caches and intermediate files</li>
+<li>Consider recreating the solution file from scratch</li>
+</ol>
+<h3 id="what-should-change">What Should Change</h3>
+<p>This debugging experience exposed something more significant than a single configuration problem. MSBuild’s GUID-based project identity system silently introduces risk into standard development practices. Developers who use Git worktrees, forks, templates, or multi-repository setups (all common and legitimate workflows) can encounter mysterious build failures caused by invisible coupling through build server memory.</p>
+<p>The current situation places the burden entirely on individual developers to manually detect GUID conflicts using custom scripts, regenerate GUIDs when conflicts occur, understand MSBuild internals to diagnose cryptic errors, and in some cases avoid legitimate development practices to prevent issues from arising.</p>
+<p>Several targeted improvements could address this:</p>
+<ol>
+<li><strong>Replace GUID-based project identity</strong> with path-based or content-based identification for build server state.</li>
+<li><strong>Improve error messages</strong> to indicate GUID conflicts instead of suggesting missing projects.</li>
+<li><strong>Add warnings</strong> when duplicate GUIDs are detected across solutions.</li>
+<li><strong>Document this limitation</strong> and provide guidance for common scenarios like worktrees and forks.</li>
+<li><strong>Consider alternative approaches</strong> to project identity that accommodate modern Git workflows.</li>
+</ol>
+<p>If you have encountered this issue, consider reporting it. The more visibility this problem receives, the more likely it is to be prioritized for a proper fix. This is not about demanding perfection from Microsoft’s tooling. It is about highlighting a specific architectural decision that conflicts with how developers actually work, and that could be resolved with focused effort.</p> </div> </article>  </main> <footer class="site-footer" data-astro-cid-sz7xmlte> <div class="container footer-inner" data-astro-cid-sz7xmlte> <div class="footer-links" data-astro-cid-sz7xmlte> <a href="mailto:matthew.edmondson@gmail.com" data-astro-cid-sz7xmlte>Email</a> <a href="https://www.linkedin.com/in/medmondson-aus/" target="_blank" rel="noopener" data-astro-cid-sz7xmlte>LinkedIn</a> <a href="https://github.com/matt-edmondson" target="_blank" rel="noopener" data-astro-cid-sz7xmlte>GitHub</a> <a href="https://github.com/ktsu-dev" target="_blank" rel="noopener" data-astro-cid-sz7xmlte>ktsu.dev</a> </div> <p class="footer-copy" data-astro-cid-sz7xmlte>&copy; 2026 Matthew Edmondson</p> </div> </footer>  </body></html> 

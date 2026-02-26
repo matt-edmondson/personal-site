@@ -1,0 +1,166 @@
+<!DOCTYPE html><html lang="en"> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="description" content="How a custom MSBuild SDK, topological dependency sorting, automated versioning, and cross-repo synchronization keep 79+ independent .NET libraries building and publishing consistently."><title>Managing 79+ .NET Projects: Build Infrastructure at Scale | Matthew Edmondson</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"><link rel="stylesheet" href="/2026/_astro/_slug_.Ccu8Iide.css">
+<style>.breadcrumb[data-astro-cid-4sn4zg3r]{margin-bottom:2rem}.breadcrumb[data-astro-cid-4sn4zg3r] a[data-astro-cid-4sn4zg3r]{color:var(--ctp-overlay1);font-size:.9rem}.breadcrumb[data-astro-cid-4sn4zg3r] a[data-astro-cid-4sn4zg3r]:hover{color:var(--ctp-sapphire)}.post-header[data-astro-cid-4sn4zg3r]{margin-bottom:2rem}.post-meta[data-astro-cid-4sn4zg3r]{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}.post-meta[data-astro-cid-4sn4zg3r] time[data-astro-cid-4sn4zg3r]{font-size:.85rem;color:var(--ctp-overlay1);font-family:JetBrains Mono,monospace}.post-categories[data-astro-cid-4sn4zg3r]{display:flex;gap:.4rem;flex-wrap:wrap}.category-tag[data-astro-cid-4sn4zg3r]{font-size:.75rem;color:var(--ctp-rosewater);background-color:var(--ctp-surface0);padding:.15rem .6rem;border-radius:4px}.post-content[data-astro-cid-4sn4zg3r]{max-width:900px}.post-content[data-astro-cid-4sn4zg3r] h1{font-size:2.5rem;margin-bottom:.3em}.post-content[data-astro-cid-4sn4zg3r] h2{margin-top:2rem}.post-content[data-astro-cid-4sn4zg3r] h3{margin-top:1.5rem}.post-content[data-astro-cid-4sn4zg3r] figure{margin:1.5rem 0;border:1px solid var(--ctp-surface0);border-radius:8px;overflow:hidden}.post-content[data-astro-cid-4sn4zg3r] figure img{border-radius:0;border:none;margin:0}.post-content[data-astro-cid-4sn4zg3r] figure figcaption{padding:.5rem .75rem;background-color:var(--ctp-mantle);border-top:1px solid var(--ctp-surface0)}.post-content[data-astro-cid-4sn4zg3r] img:not(figure img){margin:1.5rem 0;border:1px solid var(--ctp-surface0)}.post-content[data-astro-cid-4sn4zg3r] hr{margin:2.5rem 0}@media(max-width:768px){.post-content[data-astro-cid-4sn4zg3r] h1{font-size:1.8rem}}
+</style></head> <body> <header class="site-header" data-astro-cid-3ef6ksr2> <div class="container header-inner" data-astro-cid-3ef6ksr2> <a href="/2026/" class="site-title" data-astro-cid-3ef6ksr2>Matthew Edmondson</a> <nav class="site-nav" data-astro-cid-3ef6ksr2> <a href="/2026/" class="nav-link active" data-astro-cid-3ef6ksr2> Home </a><a href="/2026/about/" class="nav-link" data-astro-cid-3ef6ksr2> About </a><a href="/2026/game-development/" class="nav-link" data-astro-cid-3ef6ksr2> Games </a><a href="/2026/software-engineering/" class="nav-link" data-astro-cid-3ef6ksr2> Software </a><a href="/2026/production/" class="nav-link" data-astro-cid-3ef6ksr2> Production </a><a href="/2026/devops/" class="nav-link" data-astro-cid-3ef6ksr2> DevOps </a><a href="/2026/3d-printing/" class="nav-link" data-astro-cid-3ef6ksr2> 3D Printing </a><a href="/2026/electronics/" class="nav-link" data-astro-cid-3ef6ksr2> Electronics </a><a href="/2026/photography/" class="nav-link" data-astro-cid-3ef6ksr2> Photography </a><a href="/2026/blog/" class="nav-link active" data-astro-cid-3ef6ksr2> Blog </a> </nav> <button class="mobile-menu-btn" aria-label="Toggle menu" data-astro-cid-3ef6ksr2> <span data-astro-cid-3ef6ksr2></span><span data-astro-cid-3ef6ksr2></span><span data-astro-cid-3ef6ksr2></span> </button> </div> </header>  <script type="module">const e=document.querySelector(".mobile-menu-btn"),t=document.querySelector(".site-nav");e?.addEventListener("click",()=>t?.classList.toggle("open"));</script> <main>  <article class="blog-post container section" data-astro-cid-4sn4zg3r> <nav class="breadcrumb" data-astro-cid-4sn4zg3r> <a href="/2026/blog/" data-astro-cid-4sn4zg3r>&larr; Blog</a> </nav> <div class="post-header" data-astro-cid-4sn4zg3r> <div class="post-meta" data-astro-cid-4sn4zg3r> <time datetime="2026-02-08" data-astro-cid-4sn4zg3r>February 8, 2026</time> <div class="post-categories" data-astro-cid-4sn4zg3r> <span class="category-tag" data-astro-cid-4sn4zg3r>Development</span><span class="category-tag" data-astro-cid-4sn4zg3r>C#</span><span class="category-tag" data-astro-cid-4sn4zg3r>Architecture</span> </div> </div> </div> <div class="post-content" data-astro-cid-4sn4zg3r> <h1 id="managing-79-net-projects-build-infrastructure-at-scale">Managing 79+ .NET Projects: Build Infrastructure at Scale</h1>
+<p>My ktsu.dev ecosystem comprises over 79 independent .NET libraries and applications, each living in its own repository with its own solution, CI pipeline, and NuGet package. Keeping all of them consistent, buildable, and correctly versioned is a non-trivial infrastructure problem, one where the build system itself becomes the most important piece of engineering.</p>
+<p>This post describes the three pillars I’ve built to hold it together: a custom MSBuild SDK that standardizes build configuration across every project, a dependency-aware build orchestrator that determines correct build order, and an automated versioning system driven entirely by git history.</p>
+<h2 id="the-problem-configuration-at-79x-scale">The Problem: Configuration at 79x Scale</h2>
+<p>Without shared infrastructure, every project would need its own independently maintained copy of:</p>
+<ul>
+<li><code>.csproj</code> configuration (target frameworks, package metadata, analyzer settings)</li>
+<li>CI/CD workflow definitions (build, test, pack, publish)</li>
+<li>Version calculation logic</li>
+<li>License, changelog, and metadata generation</li>
+</ul>
+<p>At 79+ projects, copy-pasting this configuration is not merely tedious. It is unsustainable. A single change, such as adding .NET 10 as a target framework, would require 79 separate pull requests. Configuration drift between projects becomes inevitable, and debugging a build failure in one project means I first have to determine whether its configuration has diverged from the others.</p>
+<h2 id="pillar-1-a-custom-msbuild-sdk">Pillar 1: A Custom MSBuild SDK</h2>
+<p>My solution to configuration sprawl is a custom MSBuild SDK (<code>ktsu.Sdk</code>) that every project imports with a single line:</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="xml"><code><span class="line"><span style="color:#8BD5CA">&#x3C;</span><span style="color:#8AADF4">Project</span><span style="color:#EED49F"> Sdk</span><span style="color:#CAD3F5">=</span><span style="color:#A6DA95">"ktsu.Sdk"</span><span style="color:#8BD5CA">></span></span>
+<span class="line"><span style="color:#939AB7;font-style:italic">  &#x3C;!-- No target frameworks, no metadata, no analyzer config needed. --></span></span>
+<span class="line"><span style="color:#8BD5CA">&#x3C;/</span><span style="color:#8AADF4">Project</span><span style="color:#8BD5CA">></span></span></code></pre>
+<p>That single import provides everything a project needs to build, test, and publish correctly. Here is what the SDK handles.</p>
+<h3 id="automatic-multi-targeting">Automatic Multi-Targeting</h3>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="xml"><code><span class="line"><span style="color:#939AB7;font-style:italic">&#x3C;!-- Sdk/Sdk.props --></span></span>
+<span class="line"><span style="color:#8BD5CA">&#x3C;</span><span style="color:#8AADF4">PropertyGroup</span><span style="color:#8BD5CA">></span></span>
+<span class="line"><span style="color:#8BD5CA">  &#x3C;</span><span style="color:#8AADF4">TargetFrameworks</span><span style="color:#8BD5CA">></span><span style="color:#CAD3F5">net10.0;net9.0;net8.0;net7.0;net6.0;net5.0;netstandard2.0;netstandard2.1</span><span style="color:#8BD5CA">&#x3C;/</span><span style="color:#8AADF4">TargetFrameworks</span><span style="color:#8BD5CA">></span></span>
+<span class="line"><span style="color:#8BD5CA">&#x3C;/</span><span style="color:#8AADF4">PropertyGroup</span><span style="color:#8BD5CA">></span></span></code></pre>
+<p>Every library automatically targets all supported frameworks. Test projects override this to build against only the latest version, since there is no value in running tests against every historical target:</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="xml"><code><span class="line"><span style="color:#939AB7;font-style:italic">&#x3C;!-- Test projects are detected automatically and narrowed to a single target --></span></span>
+<span class="line"><span style="color:#8BD5CA">&#x3C;</span><span style="color:#8AADF4">PropertyGroup</span><span style="color:#EED49F"> Condition</span><span style="color:#CAD3F5">=</span><span style="color:#A6DA95">"'$(IsTestProject)' == 'true'"</span><span style="color:#8BD5CA">></span></span>
+<span class="line"><span style="color:#8BD5CA">  &#x3C;</span><span style="color:#8AADF4">TargetFramework</span><span style="color:#8BD5CA">></span><span style="color:#CAD3F5">net10.0</span><span style="color:#8BD5CA">&#x3C;/</span><span style="color:#8AADF4">TargetFramework</span><span style="color:#8BD5CA">></span></span>
+<span class="line"><span style="color:#8BD5CA">&#x3C;/</span><span style="color:#8AADF4">PropertyGroup</span><span style="color:#8BD5CA">></span></span></code></pre>
+<h3 id="package-metadata-from-markdown">Package Metadata From Markdown</h3>
+<p>Rather than embedding package metadata in XML within each <code>.csproj</code>, the SDK reads it from plain markdown files at the solution root:</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="xml"><code><span class="line"><span style="color:#939AB7;font-style:italic">&#x3C;!-- Sdk/Sdk.props — reads VERSION.md, DESCRIPTION.md, AUTHORS.md, TAGS.md --></span></span>
+<span class="line"><span style="color:#8BD5CA">&#x3C;</span><span style="color:#8AADF4">PropertyGroup</span><span style="color:#8BD5CA">></span></span>
+<span class="line"><span style="color:#8BD5CA">  &#x3C;</span><span style="color:#8AADF4">Version</span><span style="color:#8BD5CA">></span><span style="color:#CAD3F5">$([System.IO.File]::ReadAllText('$(SolutionDir)VERSION.md').Trim())</span><span style="color:#8BD5CA">&#x3C;/</span><span style="color:#8AADF4">Version</span><span style="color:#8BD5CA">></span></span>
+<span class="line"><span style="color:#8BD5CA">  &#x3C;</span><span style="color:#8AADF4">Description</span><span style="color:#8BD5CA">></span><span style="color:#CAD3F5">$([System.IO.File]::ReadAllText('$(SolutionDir)DESCRIPTION.md').Trim())</span><span style="color:#8BD5CA">&#x3C;/</span><span style="color:#8AADF4">Description</span><span style="color:#8BD5CA">></span></span>
+<span class="line"><span style="color:#8BD5CA">  &#x3C;</span><span style="color:#8AADF4">Authors</span><span style="color:#8BD5CA">></span><span style="color:#CAD3F5">$([System.IO.File]::ReadAllText('$(SolutionDir)AUTHORS.md').Trim())</span><span style="color:#8BD5CA">&#x3C;/</span><span style="color:#8AADF4">Authors</span><span style="color:#8BD5CA">></span></span>
+<span class="line"><span style="color:#8BD5CA">  &#x3C;</span><span style="color:#8AADF4">PackageTags</span><span style="color:#8BD5CA">></span><span style="color:#CAD3F5">$([System.IO.File]::ReadAllText('$(SolutionDir)TAGS.md').Trim())</span><span style="color:#8BD5CA">&#x3C;/</span><span style="color:#8AADF4">PackageTags</span><span style="color:#8BD5CA">></span></span>
+<span class="line"><span style="color:#8BD5CA">&#x3C;/</span><span style="color:#8AADF4">PropertyGroup</span><span style="color:#8BD5CA">></span></span></code></pre>
+<p>This makes <code>VERSION.md</code>, <code>DESCRIPTION.md</code>, <code>AUTHORS.md</code>, and <code>TAGS.md</code> the single source of truth for package metadata. Updating a package description means editing a markdown file with no XML involved and no risk of introducing a malformed project file.</p>
+<h3 id="sub-sdks-for-different-application-types">Sub-SDKs for Different Application Types</h3>
+<p>Libraries use the base <code>ktsu.Sdk</code>. GUI applications import <code>ktsu.Sdk.App</code>, which handles platform-specific output type selection:</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="xml"><code><span class="line"><span style="color:#939AB7;font-style:italic">&#x3C;!-- Sdk.App/Sdk.props --></span></span>
+<span class="line"><span style="color:#8BD5CA">&#x3C;</span><span style="color:#8AADF4">PropertyGroup</span><span style="color:#8BD5CA">></span></span>
+<span class="line"><span style="color:#8BD5CA">  &#x3C;</span><span style="color:#8AADF4">OutputType</span><span style="color:#EED49F"> Condition</span><span style="color:#CAD3F5">=</span><span style="color:#A6DA95">"$([MSBuild]::IsOSPlatform('Windows'))"</span><span style="color:#8BD5CA">></span><span style="color:#CAD3F5">WinExe</span><span style="color:#8BD5CA">&#x3C;/</span><span style="color:#8AADF4">OutputType</span><span style="color:#8BD5CA">></span></span>
+<span class="line"><span style="color:#8BD5CA">  &#x3C;</span><span style="color:#8AADF4">OutputType</span><span style="color:#EED49F"> Condition</span><span style="color:#CAD3F5">=</span><span style="color:#A6DA95">"!$([MSBuild]::IsOSPlatform('Windows'))"</span><span style="color:#8BD5CA">></span><span style="color:#CAD3F5">Exe</span><span style="color:#8BD5CA">&#x3C;/</span><span style="color:#8AADF4">OutputType</span><span style="color:#8BD5CA">></span></span>
+<span class="line"><span style="color:#8BD5CA">&#x3C;/</span><span style="color:#8AADF4">PropertyGroup</span><span style="color:#8BD5CA">></span></span></code></pre>
+<p>Console applications use <code>ktsu.Sdk.ConsoleApp</code>. Each sub-SDK handles the platform and project-type differences so that individual project files never need to concern themselves with these details.</p>
+<h2 id="pillar-2-dependency-aware-build-ordering">Pillar 2: Dependency-Aware Build Ordering</h2>
+<p>With 79+ projects that depend on each other through NuGet references, build order is critical. If library A depends on library B, then B must be built and published to NuGet before A can resolve its dependency during restore. Getting this order wrong produces cryptic restore failures.</p>
+<p>The <code>CrossRepoActions</code> tool solves this with a topological sort over the dependency graph:</p>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="csharp"><code><span class="line"><span style="color:#C6A0F6">internal</span><span style="color:#C6A0F6"> static</span><span style="color:#EED49F;font-style:italic"> Collection</span><span style="color:#91D7E3">&#x3C;</span><span style="color:#EED49F;font-style:italic">Solution</span><span style="color:#91D7E3">></span><span style="color:#8AADF4;font-style:italic"> SortSolutionsByDependencies</span><span style="color:#939AB7">(</span></span>
+<span class="line"><span style="color:#EED49F;font-style:italic">    ICollection</span><span style="color:#91D7E3">&#x3C;</span><span style="color:#EED49F;font-style:italic">Solution</span><span style="color:#91D7E3">></span><span style="color:#CAD3F5"> solutions</span><span style="color:#939AB7">)</span></span>
+<span class="line"><span style="color:#939AB7">{</span></span>
+<span class="line"><span style="color:#C6A0F6">    var</span><span style="color:#CAD3F5"> unsatisfied </span><span style="color:#8BD5CA">=</span><span style="color:#CAD3F5"> solutions</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">ToCollection</span><span style="color:#939AB7">();</span></span>
+<span class="line"><span style="color:#C6A0F6">    var</span><span style="color:#CAD3F5"> sorted </span><span style="color:#8BD5CA">=</span><span style="color:#8BD5CA"> new</span><span style="color:#EED49F;font-style:italic"> Collection</span><span style="color:#91D7E3">&#x3C;</span><span style="color:#EED49F;font-style:italic">Solution</span><span style="color:#91D7E3">></span><span style="color:#939AB7">();</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#C6A0F6">    while</span><span style="color:#939AB7"> (</span><span style="color:#CAD3F5">unsatisfied</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">Count </span><span style="color:#8BD5CA">!=</span><span style="color:#F5A97F"> 0</span><span style="color:#939AB7">)</span></span>
+<span class="line"><span style="color:#939AB7">    {</span></span>
+<span class="line"><span style="color:#939AB7;font-style:italic">        // Collect all packages produced by solutions that have not yet been built</span></span>
+<span class="line"><span style="color:#C6A0F6">        var</span><span style="color:#CAD3F5"> unsatisfiedPackages </span><span style="color:#8BD5CA">=</span><span style="color:#CAD3F5"> unsatisfied</span></span>
+<span class="line"><span style="color:#8BD5CA">            .</span><span style="color:#8AADF4;font-style:italic">SelectMany</span><span style="color:#939AB7">(</span><span style="color:#CAD3F5">s </span><span style="color:#8BD5CA">=></span><span style="color:#CAD3F5"> s</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">Packages</span><span style="color:#939AB7">)</span></span>
+<span class="line"><span style="color:#8BD5CA">            .</span><span style="color:#8AADF4;font-style:italic">ToCollection</span><span style="color:#939AB7">();</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#939AB7;font-style:italic">        // A solution is "satisfied" when none of its dependencies are produced</span></span>
+<span class="line"><span style="color:#939AB7;font-style:italic">        // by any remaining unbuilt solution</span></span>
+<span class="line"><span style="color:#C6A0F6">        var</span><span style="color:#CAD3F5"> satisfied </span><span style="color:#8BD5CA">=</span><span style="color:#CAD3F5"> unsatisfied</span></span>
+<span class="line"><span style="color:#8BD5CA">            .</span><span style="color:#8AADF4;font-style:italic">Where</span><span style="color:#939AB7">(</span><span style="color:#CAD3F5">s </span><span style="color:#8BD5CA">=></span><span style="color:#8BD5CA"> !</span><span style="color:#CAD3F5">s</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">Dependencies</span></span>
+<span class="line"><span style="color:#8BD5CA">                .</span><span style="color:#8AADF4;font-style:italic">IntersectBy</span><span style="color:#939AB7">(</span><span style="color:#CAD3F5">unsatisfiedPackages</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">Select</span><span style="color:#939AB7">(</span><span style="color:#CAD3F5">p </span><span style="color:#8BD5CA">=></span><span style="color:#CAD3F5"> p</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">Name</span><span style="color:#939AB7">),</span><span style="color:#CAD3F5"> p </span><span style="color:#8BD5CA">=></span><span style="color:#CAD3F5"> p</span><span style="color:#8BD5CA">.</span><span style="color:#CAD3F5">Name</span><span style="color:#939AB7">)</span></span>
+<span class="line"><span style="color:#8BD5CA">                .</span><span style="color:#8AADF4;font-style:italic">Any</span><span style="color:#939AB7">())</span></span>
+<span class="line"><span style="color:#8BD5CA">            .</span><span style="color:#8AADF4;font-style:italic">ToCollection</span><span style="color:#939AB7">();</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#C6A0F6">        foreach</span><span style="color:#939AB7"> (</span><span style="color:#C6A0F6">var</span><span style="color:#CAD3F5"> solution </span><span style="color:#C6A0F6">in</span><span style="color:#CAD3F5"> satisfied</span><span style="color:#939AB7">)</span></span>
+<span class="line"><span style="color:#939AB7">        {</span></span>
+<span class="line"><span style="color:#CAD3F5">            unsatisfied</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">Remove</span><span style="color:#939AB7">(</span><span style="color:#CAD3F5">solution</span><span style="color:#939AB7">);</span></span>
+<span class="line"><span style="color:#CAD3F5">            sorted</span><span style="color:#8BD5CA">.</span><span style="color:#8AADF4;font-style:italic">Add</span><span style="color:#939AB7">(</span><span style="color:#CAD3F5">solution</span><span style="color:#939AB7">);</span></span>
+<span class="line"><span style="color:#939AB7">        }</span></span>
+<span class="line"><span style="color:#939AB7">    }</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#C6A0F6">    return</span><span style="color:#CAD3F5"> sorted</span><span style="color:#939AB7">;</span></span>
+<span class="line"><span style="color:#939AB7">}</span></span></code></pre>
+<p>The algorithm works in layers:</p>
+<ol>
+<li>Identify all solutions whose dependencies are already available (either published previously or not produced by any project in the set).</li>
+<li>Those solutions can build in parallel because their dependencies are satisfied.</li>
+<li>Remove them from the unbuilt set.</li>
+<li>Repeat until every solution has been built.</li>
+</ol>
+<p>The result is a layered build order: foundational packages like <code>Abstractions</code> build first because they have no internal dependencies, followed by common implementations, then consumer libraries, and finally applications. This ordering is computed automatically from the actual dependency graph, so it adapts as projects add or remove dependencies.</p>
+<h2 id="pillar-3-git-driven-versioning">Pillar 3: Git-Driven Versioning</h2>
+<p>Versions are calculated automatically from git history by <code>make-version.ps1</code>. There is no manual version bumping, no version file to edit, and no risk of forgetting to increment. The rules are:</p>
+<ol>
+<li><strong>Find the last git tag</strong> matching <code>vX.Y.Z</code> or <code>vX.Y.Z-pre.N</code>.</li>
+<li><strong>Scan all commits since that tag</strong> for version markers:
+<ul>
+<li><code>[major]</code> in a commit message triggers a major version bump</li>
+<li><code>[minor]</code> triggers a minor bump</li>
+<li><code>[patch]</code> triggers a patch bump</li>
+<li><code>[pre]</code> bumps the pre-release number</li>
+</ul>
+</li>
+<li><strong>If no markers are found</strong>, the script auto-detects from the changed file types:
+<ul>
+<li><code>.cs</code> files changed implies new functionality, so a minor bump is applied</li>
+<li>Only documentation or CI files changed implies a patch bump</li>
+<li>No substantive changes results in a pre-release bump</li>
+</ul>
+</li>
+</ol>
+<h3 id="version-markers-in-practice">Version Markers in Practice</h3>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>[major] Rename IProvider to IBaseProvider (breaking change)</span></span>
+<span class="line"><span>[minor] Add async overloads to HashProvider</span></span>
+<span class="line"><span>[patch] Fix null reference in FileSystemProvider</span></span>
+<span class="line"><span>[pre] Experimental compression algorithm support</span></span></code></pre>
+<p>This convention keeps versioning decisions close to the code change that motivates them. A developer making a breaking API change simply includes <code>[major]</code> in their commit message, and the pipeline handles the rest.</p>
+<h3 id="the-complete-release-pipeline">The Complete Release Pipeline</h3>
+<pre class="astro-code catppuccin-macchiato" style="background-color:#24273a;color:#cad3f5; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>Push to main</span></span>
+<span class="line"><span>  -> make-version.ps1 calculates version from git history</span></span>
+<span class="line"><span>  -> make-changelog.ps1 generates CHANGELOG.md from commit messages</span></span>
+<span class="line"><span>  -> make-license.ps1 ensures LICENSE.md is current</span></span>
+<span class="line"><span>  -> commit-metadata.ps1 commits the generated files</span></span>
+<span class="line"><span>  -> dotnet build -> dotnet test -> dotnet pack</span></span>
+<span class="line"><span>  -> Publish to NuGet</span></span>
+<span class="line"><span>  -> Create GitHub release with version tag</span></span></code></pre>
+<p>After the initial push, the entire pipeline runs without intervention. No manual version bumping, no changelog editing, no release creation. Every step is deterministic and reproducible from the git history alone.</p>
+<h2 id="cross-repository-synchronization">Cross-Repository Synchronization</h2>
+<p>With 79+ repositories, CI workflows and build scripts must stay in sync. The <code>SyncFileContents</code> tool handles this by propagating template files from the SDK repository to all dependent repositories:</p>
+<ul>
+<li><code>.github/workflows/project.yml</code>, the standard build/test/publish workflow</li>
+<li><code>.github/workflows/dependabot-merge.yml</code>, automatic merge for dependency update PRs</li>
+<li>Common scripts (<code>make-version.ps1</code>, <code>make-changelog.ps1</code>, and others)</li>
+</ul>
+<p>When a template file changes in the SDK repository, <code>SyncFileContents</code> propagates the update to all 79+ repos. This is the mechanism that turns “add .NET 10 targeting” from 79 pull requests into a single change.</p>
+<h2 id="the-projectdirector-dashboard">The ProjectDirector Dashboard</h2>
+<p>For day-to-day management of the ecosystem, the <code>ProjectDirector</code> application provides a visual control plane:</p>
+<ul>
+<li><strong>Repository status</strong>: which repos have uncommitted changes, pending pull requests, or failed builds</li>
+<li><strong>Dependency graph</strong>: a visual representation of which libraries depend on which</li>
+<li><strong>Batch operations</strong>: trigger builds, sync files, or update dependencies across multiple repos simultaneously</li>
+<li><strong>Configuration diff</strong>: compare settings across repositories to identify drift before it causes problems</li>
+</ul>
+<p>This dashboard is what makes the scale manageable for me as a single maintainer. Without it, keeping track of 79+ repositories would require constant context-switching between GitHub, terminal windows, and NuGet feeds.</p>
+<h2 id="what-ive-learned">What I’ve Learned</h2>
+<p><strong>What works well:</strong></p>
+<ul>
+<li>The custom SDK eliminates configuration drift entirely. Every project builds with identical settings unless it explicitly opts out.</li>
+<li>Git-based versioning produces deterministic, reproducible versions. Given the same git history, the same version is always computed.</li>
+<li>Topological build ordering handles arbitrarily complex dependency chains without manual intervention.</li>
+<li>Markdown-based metadata is easy to read, easy to edit, and impossible to accidentally malform in a way that breaks the project file.</li>
+</ul>
+<p><strong>What I still find difficult:</strong></p>
+<ul>
+<li>MSBuild’s incremental build caching can be aggressive. Changes to the SDK itself sometimes require <code>--no-incremental</code> builds to take effect.</li>
+<li>Circular dependencies would break the topological sort, so they must be structurally prevented through careful API design.</li>
+<li>Multi-targeting across eight frameworks means build times are significant, particularly for CI runs.</li>
+<li>NuGet package propagation introduces latency. A change in a foundational package like <code>Abstractions</code> can trigger a cascade through 20+ dependent packages, each requiring its own build-test-publish cycle.</li>
+</ul>
+<p><strong>The key insight I’ve arrived at:</strong> at this scale, the build system is the product. The individual libraries are straightforward. The complexity lives in keeping 79+ of them consistent, correctly versioned, and building in the right order. Every hour I invest in build infrastructure pays dividends across every subsequent change to every project in the ecosystem.</p>
+<h2 id="references">References</h2>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/visualstudio/msbuild/how-to-use-project-sdk">Custom MSBuild SDKs</a></li>
+<li><a href="https://learn.microsoft.com/en-us/nuget/consume-packages/central-package-management">Central Package Management</a></li>
+<li><a href="https://en.wikipedia.org/wiki/Topological_sorting">Topological Sorting</a></li>
+<li><a href="https://semver.org/">Semantic Versioning</a></li>
+<li><a href="https://docs.github.com/en/actions">GitHub Actions</a></li>
+</ul> </div> </article>  </main> <footer class="site-footer" data-astro-cid-sz7xmlte> <div class="container footer-inner" data-astro-cid-sz7xmlte> <div class="footer-links" data-astro-cid-sz7xmlte> <a href="mailto:matthew.edmondson@gmail.com" data-astro-cid-sz7xmlte>Email</a> <a href="https://www.linkedin.com/in/medmondson-aus/" target="_blank" rel="noopener" data-astro-cid-sz7xmlte>LinkedIn</a> <a href="https://github.com/matt-edmondson" target="_blank" rel="noopener" data-astro-cid-sz7xmlte>GitHub</a> <a href="https://github.com/ktsu-dev" target="_blank" rel="noopener" data-astro-cid-sz7xmlte>ktsu.dev</a> </div> <p class="footer-copy" data-astro-cid-sz7xmlte>&copy; 2026 Matthew Edmondson</p> </div> </footer>  </body></html> 
